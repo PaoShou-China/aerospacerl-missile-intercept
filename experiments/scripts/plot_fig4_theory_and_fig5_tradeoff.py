@@ -26,6 +26,7 @@ from taes_style import (
     SINGLE_COL_W,
     DOUBLE_COL_W,
     save_fig,
+    draw_raincloud,
 )
 
 apply_taes_style()
@@ -193,79 +194,76 @@ def make_fig4_theory():
 
 
 def make_fig5_contrast():
-    """Clean 2-row single-column bar comparison (zero overlap at 1:1 print width):
-    (a) 7.5g Barrel-Roll Intercept Rate (%) with 3-seed std error bars.
-    (b) Overall P90 Tail Miss Distance (m) with 3-seed std error bars.
+    """Single-column log-scale raincloud (half-violin + 256-episode jittered scatter
+    + IQR bar + median dot) of terminal miss distance d_min from EXP-ARG-PHYS/ecdf_seed101.json.
     """
-    p = RES_DIR / "phys_summary.json"
-    d = json.loads(p.read_text())
-    arg_agg = json.loads((ROOT / "experiments" / "results" / "EXP-ARG-MSEED" / "agg_3seed_7_13_21.json").read_text())
-    rppo_agg = json.loads((ROOT / "experiments" / "results" / "EXP-RPPO-MSEED" / "rppo_mseed_summary.json").read_text())["aggregate"]
+    p = RES_DIR / "ecdf_seed101.json"
+    data = json.loads(p.read_text())
 
-    labels = ["Tuned\nTPN", "Kalman-\nPN", "R-PPO\n(3-seed)", "ARG\n(3-seed)"]
+    keys = ["tpn_tuned", "kalman_apn", "residual_ppo_strong", "arg"]
+    labels = ["Tuned\nTPN", "Kalman-\nPN", "Fixed-Gate\nR-PPO", "ARG\n(Proposed)"]
     colors = [
         COLORS["classical"],
         COLORS["secondary"],
         COLORS["rl_prior"],
         COLORS["proposed"],
     ]
-    barrel_mean = [
-        d["classical"]["tpn_tuned"]["by_type"]["barrel"]["sr"] * 100.0,
-        d["classical"]["kalman_apn"]["by_type"]["barrel"]["sr"] * 100.0,
-        rppo_agg["sr_barrel"]["mean"] * 100.0,
-        arg_agg["sr_barrel"]["mean"] * 100.0,
-    ]
-    barrel_std = [0.0, 0.0, rppo_agg["sr_barrel"]["std"] * 100.0, arg_agg["sr_barrel"]["std"] * 100.0]
 
-    p90_mean = [
-        d["classical"]["tpn_tuned"]["overall"]["miss_p90_m"],
-        d["classical"]["kalman_apn"]["overall"]["miss_p90_m"],
-        rppo_agg["miss_p90_m"]["mean"],
-        arg_agg["miss_p90_m"]["mean"],
-    ]
-    p90_std = [0.0, 0.0, rppo_agg["miss_p90_m"]["std"], arg_agg["miss_p90_m"]["std"]]
+    raw_arrays = [np.asarray(data[k]["d_min"], dtype=float) for k in keys]
+    # Compute KDE in log10 space so the half-violin is smooth and undistorted on a log axis
+    log_arrays = [np.log10(np.maximum(arr, 1.0)) for arr in raw_arrays]
 
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(SINGLE_COL_W, 2.50), sharex=True)
-    x = np.arange(len(labels))
-    w_bar = 0.52
+    fig, ax = plt.subplots(1, 1, figsize=(SINGLE_COL_W, 2.55))
 
-    # (a) Barrel SR (higher is better)
-    b1 = ax1.bar(
-        x, barrel_mean, width=w_bar, yerr=barrel_std, capsize=3.0,
-        color=colors, edgecolor=COLORS["text"], lw=0.75, alpha=0.92,
-        error_kw=dict(ecolor=COLORS["text"], lw=0.9, capthick=0.9),
+    # Subtle safe kill-zone shading below R_kill = 15 m
+    y_kill = np.log10(15.0)
+    ax.axhspan(np.log10(2.0), y_kill, color=COLORS["target"], alpha=0.07, zorder=0)
+
+    draw_raincloud(
+        ax,
+        log_arrays,
+        labels,
+        colors,
+        vertical=True,
+        width=0.62,
+        seed=101,
+        scatter_size=6.5,
+        scatter_alpha=0.38,
+        violin_alpha=0.28,
+        max_points=256,
     )
-    for rect, val, err in zip(b1, barrel_mean, barrel_std):
-        ax1.text(
-            rect.get_x() + rect.get_width() / 2, val + err + 2.0, f"{val:.1f}%",
-            ha="center", va="bottom", fontsize=8.2, fontweight="bold", color=COLORS["text"],
-        )
-    ax1.set_ylim(0, 74)
-    ax1.set_ylabel("Barrel SR (%)")
-    ax1.set_title("(a) $7.5g$ Barrel-Roll Capture (higher is better)", fontsize=9.5, pad=4)
-    ax1.grid(True, axis="y")
-    ax1.set_axisbelow(True)
 
-    # (b) P90 Tail Miss (lower is better)
-    b2 = ax2.bar(
-        x, p90_mean, width=w_bar, yerr=p90_std, capsize=3.0,
-        color=colors, edgecolor=COLORS["text"], lw=0.75, alpha=0.92,
-        error_kw=dict(ecolor=COLORS["text"], lw=0.9, capthick=0.9),
+    # 15 m proximity-fuse kill-radius reference line
+    ax.axhline(y_kill, color=COLORS["constraint"], ls="--", lw=1.15, zorder=6)
+    ax.text(
+        3.44, y_kill + 0.035, r"$R_{\mathrm{kill}}{=}15\ \mathrm{m}$",
+        fontsize=8.0, color=COLORS["constraint"], ha="right", va="bottom",
+        bbox=dict(boxstyle="square,pad=0.08", fc=COLORS["bg"], ec="none", alpha=0.82),
+        zorder=7,
     )
-    for rect, val, err in zip(b2, p90_mean, p90_std):
-        ax2.text(
-            rect.get_x() + rect.get_width() / 2, val + err + 2.2, f"{val:.1f} m",
-            ha="center", va="bottom", fontsize=8.2, fontweight="bold", color=COLORS["text"],
-        )
-    ax2.set_xticks(x)
-    ax2.set_xticklabels(labels, fontsize=8.5)
-    ax2.set_ylim(0, 92)
-    ax2.set_ylabel("P90 Miss (m)")
-    ax2.set_title("(b) Overall P90 Tail Miss Distance (lower is better)", fontsize=9.5, pad=4)
-    ax2.grid(True, axis="y")
-    ax2.set_axisbelow(True)
 
-    fig.tight_layout(pad=0.45, h_pad=0.65)
+    # Compact P90 tail-miss annotations above each raincloud
+    y_top_lbl = np.log10(315.0)
+    for idx, (arr, col) in enumerate(zip(raw_arrays, colors)):
+        p90 = float(np.percentile(arr, 90))
+        ax.text(
+            idx, y_top_lbl, f"P90\n{p90:.1f} m",
+            ha="center", va="bottom", fontsize=8.0,
+            fontweight="bold" if idx == 3 else "normal",
+            color=col, linespacing=1.05,
+        )
+
+    yticks_m = [5, 10, 15, 30, 60, 120, 250]
+    ax.set_yticks([np.log10(v) for v in yticks_m])
+    ax.set_yticklabels([str(v) for v in yticks_m])
+    ax.set_ylim(np.log10(3.2), np.log10(620.0))
+    ax.set_ylabel(r"Miss Distance $d_{\min}$ (m, log)")
+    ax.set_title("256-Episode Miss-Distance Distribution", fontsize=9.5, pad=4)
+    ax.tick_params(axis="x", labelsize=8.2)
+    ax.grid(True, axis="y")
+    ax.set_axisbelow(True)
+
+    fig.tight_layout(pad=0.40)
     out = FIG_DIR / "fig4_ecdf.pdf"
     save_fig(fig, out)
     plt.close(fig)

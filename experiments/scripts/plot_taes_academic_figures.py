@@ -119,8 +119,8 @@ def make_fig1():
     ax1.plot([tx, tpx], [ty, tpy], color=K_SLATE, lw=0.8, ls=":")
     ax1.plot([mpx, tpx], [mpy, tpy], color=K_SLATE, lw=0.9, ls="--")
     ax1.scatter([mpx, tpx], [mpy, tpy], s=12, color=K_SLATE, zorder=4)
-    ax1.text(mpx + 0.16, mpy - 0.36, "$M'$", fontsize=8.0, color=K_SLATE, ha="left")
-    ax1.text(tpx + 0.15, tpy - 0.15, "$T'$", fontsize=8.0, color=K_SLATE, ha="left")
+    ax1.text(mpx + 0.16, mpy - 0.36, "$M'$", fontsize=8.0, color=K_BLK, ha="left")
+    ax1.text(tpx + 0.15, tpy - 0.15, "$T'$", fontsize=8.0, color=K_BLK, ha="left")
 
     # Horizontal reference line from M parallel to M'T' for LOS elevation theta_L
     h_dx = tpx - mpx
@@ -132,8 +132,8 @@ def make_fig1():
     # Position vectors p and p_T
     arrow(ax1, ox, oy, mx + 0.08, my - 0.10, color=K_CHR, lw=0.85, ls="--", hl=0.18, hw=0.09)
     arrow(ax1, ox, oy, tx - 0.12, ty - 0.10, color=K_CHR, lw=0.85, ls="--", hl=0.18, hw=0.09)
-    ax1.text(2.12, 3.02, "$p$", fontsize=8.5, color=K_CHR)
-    ax1.text(5.75, 3.72, "$p_T$", fontsize=8.5, color=K_CHR)
+    ax1.text(2.12, 3.02, "$p$", fontsize=8.5, color=K_BLK)
+    ax1.text(5.75, 3.72, "$p_T$", fontsize=8.5, color=K_BLK)
 
     # Boost-coast curved trajectory passing through M
     t_b = np.linspace(0.0, 1.0, 35)
@@ -155,7 +155,7 @@ def make_fig1():
 
     # Line-of-sight vector r = p_T - p
     arrow(ax1, mx, my, tx - 0.14, ty - 0.06, color=K_BLK, lw=1.25, hl=0.24, hw=0.12, zorder=6)
-    ax1.text(5.45, 5.02, "$r = p_T - p$", fontsize=8.5, rotation=16, ha="center", va="top", color=K_BLK)
+    ax1.text(5.75, 5.18, "$r = p_T - p$", fontsize=8.5, rotation=16, ha="center", va="top", color=K_BLK)
 
     # LOS elevation angle arc theta_L
     ang_h = math.degrees(math.atan2(uy_h, ux_h))
@@ -167,7 +167,7 @@ def make_fig1():
     ax1.plot([mpx, mpx + 2.15 * gy_dir[0]], [mpy, mpy + 2.15 * gy_dir[1]], color=K_SLATE, lw=0.8, ls=":")
     ang_y = math.degrees(math.atan2(gy_dir[1], gy_dir[0]))
     ax1.add_patch(Arc((mpx, mpy), 2.1, 2.1, angle=0, theta1=ang_y, theta2=ang_h, color=K_CHR, lw=0.9))
-    ax1.text(mpx + 1.28, mpy - 0.04, "$\\psi_L$", fontsize=8.2, color=K_CHR)
+    ax1.text(mpx + 1.28, mpy - 0.04, "$\\psi_L$", fontsize=8.2, color=K_BLK)
 
     # Target point T, proximity sphere R_kill, velocity v_T, lateral accel a_T
     ax1.add_patch(Circle((tx, ty), 0.45, facecolor="none", edgecolor=K_TARG, lw=1.0, ls="--", zorder=5))
@@ -236,8 +236,8 @@ def make_fig1():
     ax2.add_patch(Polygon(noz, closed=True, facecolor=K_FILL_L, edgecolor=K_BLK, lw=0.85, zorder=4))
     th_p1 = to_w([[-2.95, 0.0]])[0]
     th_p2 = to_w([[-3.95, 0.0]])[0]
-    arrow(ax2, th_p2[0], th_p2[1], th_p1[0], th_p1[1], color=K_CHR, lw=1.15, hl=0.22, hw=0.11, zorder=5)
-    ax2.text(th_p2[0] + 0.12, th_p2[1] - 0.48, "$F_{\\mathrm{thrust}}(t)$", fontsize=8.2, color=K_CHR, ha="center")
+    arrow(ax2, th_p2[0], th_p2[1], th_p1[0], th_p1[1], color=K_BLK, lw=1.15, hl=0.22, hw=0.11, zorder=5)
+    ax2.text(th_p2[0] + 0.12, th_p2[1] - 0.48, "$F_{\\mathrm{thrust}}(t)$", fontsize=8.2, color=K_BLK, ha="center")
 
     # Body centerline & axes x_b, z_b
     cl = to_w([[-3.10, 0.0], [4.50, 0.0]])
@@ -267,9 +267,9 @@ def make_fig1():
         ext = to_w([[xloc, -r_b - 0.05], [xloc, yend]])
         ax2.plot(ext[:, 0], ext[:, 1], color=K_SLATE, lw=0.65, ls=":")
     double_arrow(ax2, d1_a[0], d1_a[1], d1_b[0], d1_b[1])
-    ax2.text(0.5 * (d1_a[0] + d1_b[0]) + 0.12, 0.5 * (d1_a[1] + d1_b[1]) - 0.30, "$x_{\\mathrm{cp}}$", fontsize=8.2, color=K_CHR, ha="center")
+    ax2.text(0.5 * (d1_a[0] + d1_b[0]) + 0.12, 0.5 * (d1_a[1] + d1_b[1]) - 0.30, "$x_{\\mathrm{cp}}$", fontsize=8.2, color=K_BLK, ha="center")
     double_arrow(ax2, d2_a[0], d2_a[1], d2_b[0], d2_b[1])
-    ax2.text(0.5 * (d2_a[0] + d2_b[0]) + 0.15, 0.5 * (d2_a[1] + d2_b[1]) - 0.32, "$x_{\\mathrm{fin}}$", fontsize=8.2, color=K_CHR, ha="center")
+    ax2.text(0.5 * (d2_a[0] + d2_b[0]) + 0.15, 0.5 * (d2_a[1] + d2_b[1]) - 0.32, "$x_{\\mathrm{fin}}$", fontsize=8.2, color=K_BLK, ha="center")
 
     # Fin callout
     fin_lbl = to_w([[-2.25, 1.58]])[0]
@@ -297,7 +297,7 @@ def make_fig1():
         fa = th + sgn * math.radians(48.0)
         p_fov = nose + 2.75 * np.array([math.cos(fa), math.sin(fa)])
         ax2.plot([nose[0], p_fov[0]], [nose[1], p_fov[1]], color=K_SLATE, lw=0.85, ls=":")
-    ax2.text(nose[0] + 1.75, nose[1] - 1.85, "FOV $\\pm\\theta_{\\mathrm{FOV}}$", fontsize=8.0, color=K_SLATE, ha="center")
+    ax2.text(nose[0] + 1.75, nose[1] - 1.85, "FOV $\\pm\\theta_{\\mathrm{FOV}}$", fontsize=8.0, color=K_BLK, ha="center")
 
     # True LOS vs Refracted Apparent LOS
     los_true = th + math.radians(38.0)
@@ -331,13 +331,13 @@ def box(ax, x, y, w, h, title="", body="", fc=COLORS["bg"], ec=K_BLK, lw=0.95, t
     ax.add_patch(rect)
     if title and body:
         ax.text(x + w / 2, y + h - 0.18, title, ha="center", va="top", fontsize=8.5, fontweight="bold", color=title_color, zorder=zorder + 1)
-        ax.text(x + w / 2, y + h / 2 - 0.20, body, ha="center", va="center", fontsize=8.0, color=K_CHR, linespacing=1.18, zorder=zorder + 1)
+        ax.text(x + w / 2, y + h / 2 - 0.20, body, ha="center", va="center", fontsize=8.0, color=K_BLK, linespacing=1.18, zorder=zorder + 1)
     elif title:
         ax.text(x + w / 2, y + h / 2, title, ha="center", va="center", fontsize=8.5, fontweight="bold", color=title_color, zorder=zorder + 1)
 
 
 def make_fig2():
-    fig, ax = plt.subplots(figsize=(DOUBLE_COL_W, 2.70))
+    fig, ax = plt.subplots(figsize=(DOUBLE_COL_W, 2.75))
     ax.set_xlim(0.0, 14.40)
     ax.set_ylim(0.0, 6.40)
     ax.axis("off")
@@ -346,8 +346,8 @@ def make_fig2():
     ax.add_patch(patches.Rectangle((0.18, 0.85), 7.72, 5.38, facecolor="none", edgecolor=K_NAVY, lw=1.0, ls="--", zorder=1))
     ax.text(0.32, 6.08, "ARG Integrated Guidance–Control Policy Wrapper (Outer Loop)", fontsize=9.0, fontweight="bold", color=K_NAVY, va="top")
 
-    ax.add_patch(patches.Rectangle((8.18, 0.85), 6.04, 5.38, facecolor="none", edgecolor=K_CHR, lw=1.0, ls="--", zorder=1))
-    ax.text(8.32, 6.08, "6-DoF Interceptor Plant, Seeker & Parametric DR", fontsize=9.0, fontweight="bold", color=K_CHR, va="top")
+    ax.add_patch(patches.Rectangle((8.18, 0.85), 6.04, 5.38, facecolor="none", edgecolor=K_BLK, lw=1.0, ls="--", zorder=1))
+    ax.text(8.32, 6.08, "6-DoF Interceptor Plant, Seeker & Parametric DR", fontsize=9.0, fontweight="bold", color=K_BLK, va="top")
 
     # --- M1: Stability-Conditioned Kalman-Lead Physical Prior (top-left) ---
     box(ax, 0.90, 3.80, 3.38, 1.88, fc=K_FILL_B, ec=K_NAVY, lw=1.05)
@@ -357,7 +357,7 @@ def make_fig2():
     arrow(ax, 2.48, 4.80, 2.68, 4.80, color=K_NAVY, lw=0.8, hl=0.14, hw=0.08, zorder=6)
     ax.add_patch(patches.Rectangle((2.68, 4.44), 1.48, 0.72, facecolor=COLORS["bg"], edgecolor=K_NAVY, lw=0.75, zorder=5))
     ax.text(3.42, 4.80, "Lead $+ 1g_\\perp$\n$N_{\\mathrm{eff}}\\cdot V_c$", ha="center", va="center", fontsize=8.0, color=K_BLK, zorder=6)
-    ax.text(2.59, 4.08, "Lock guard $L_t \\in \\{0,1\\}$", ha="center", va="center", fontsize=8.0, color=K_CHR, zorder=5)
+    ax.text(2.59, 4.08, "Lock guard $L_t \\in \\{0,1\\}$", ha="center", va="center", fontsize=8.0, color=K_BLK, zorder=5)
 
     # --- M2: Causal H-Step Temporal Encoder + Mini Neural Network Graphic (bottom-left) ---
     box(ax, 0.90, 1.12, 3.38, 2.08, fc=K_FILL_B, ec=K_NAVY, lw=1.05)
@@ -366,7 +366,7 @@ def make_fig2():
         bx = 1.14 + k * 0.26
         fc_k = K_GRID if k == 3 else COLORS["bg"]
         ax.add_patch(patches.Rectangle((bx, 1.82), 0.23, 0.85, facecolor=fc_k, edgecolor=K_NAVY, lw=0.7, zorder=5))
-    ax.text(1.66, 1.46, "Ring buf $h_t$\n$\\psi(h_t)$", ha="center", va="center", fontsize=8.0, color=K_CHR, zorder=6)
+    ax.text(1.66, 1.46, "Ring buf $h_t$\n$\\psi(h_t)$", ha="center", va="center", fontsize=8.0, color=K_BLK, zorder=6)
     arrow(ax, 2.20, 2.24, 2.48, 2.24, color=K_NAVY, lw=0.8, hl=0.14, hw=0.08, zorder=6)
     lx = [2.62, 3.20, 3.78]
     ly_sets = [[1.84, 2.11, 2.38, 2.65], [1.93, 2.24, 2.55], [1.89, 2.24, 2.59]]
@@ -417,7 +417,7 @@ def make_fig2():
                          closed=True, facecolor=K_FILL_L, edgecolor=K_BLK, lw=0.75, zorder=5))
     ax.add_patch(Polygon([[mx0 + 0.04, my0 - 0.10], [mx0 + 0.14, my0 - 0.28], [mx0 + 0.36, my0 - 0.28], [mx0 + 0.45, my0 - 0.10]],
                          closed=True, facecolor=K_FILL_L, edgecolor=K_BLK, lw=0.75, zorder=5))
-    ax.text(12.61, 3.92, "Rigid-Body + Aero + DR", ha="center", va="bottom", fontsize=8.0, color=K_CHR, zorder=5)
+    ax.text(12.61, 3.92, "Rigid-Body + Aero + DR", ha="center", va="bottom", fontsize=8.0, color=K_BLK, zorder=5)
 
     # Radome & FOV Seeker block
     box(ax, 11.20, 1.20, 2.82, 1.68, fc=K_FILL_R, ec=K_CRIM, lw=1.0)
@@ -476,7 +476,7 @@ def make_fig2():
 
     # Return feedback path
     ax.plot([8.42, 8.04, 8.04, 0.52], [2.04, 2.04, 0.42, 0.42], color=K_BLK, lw=1.05)
-    ax.text(4.50, 0.50, "Delayed, noisy sensor observation feedback $o_{t+1}$", ha="center", va="bottom", fontsize=8.5, style="italic", color=K_CHR)
+    ax.text(4.50, 0.50, "Delayed, noisy sensor observation feedback $o_{t+1}$", ha="center", va="bottom", fontsize=8.5, style="italic", color=K_BLK)
 
     fig.subplots_adjust(left=0.005, right=0.995, top=0.99, bottom=0.01)
     out = FIG_DIR / "fig2_scapr_block_diagram.pdf"
