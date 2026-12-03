@@ -1,0 +1,58 @@
+{
+  "num_steps_per_env": 256,
+  "save_interval": 25,
+  "obs_groups": {
+    "actor": [
+      "policy"
+    ],
+    "critic": [
+      "policy"
+    ]
+  },
+  "actor": {
+    "class_name": "RNNModel",
+    "hidden_dims": [
+      128
+    ],
+    "activation": "tanh",
+    "obs_normalization": true,
+    "distribution_cfg": {
+      "class_name": "GaussianDistribution",
+      "init_std": 0.08,
+      "std_type": "log"
+    },
+    "rnn_type": "gru",
+    "rnn_hidden_dim": 128,
+    "rnn_num_layers": 1
+  },
+  "critic": {
+    "class_name": "RNNModel",
+    "hidden_dims": [
+      128
+    ],
+    "activation": "tanh",
+    "obs_normalization": true,
+    "rnn_type": "gru",
+    "rnn_hidden_dim": 128,
+    "rnn_num_layers": 1
+  },
+  "algorithm": {
+    "class_name": "PPO",
+    "learning_rate": 0.0002,
+    "num_learning_epochs": 4,
+    "num_mini_batches": 8,
+    "schedule": "fixed",
+    "desired_kl": 0.01,
+    "entropy_coef": 0.0002,
+    "gamma": 0.998,
+    "lam": 0.98,
+    "clip_param": 0.15,
+    "value_loss_coef": 1.0,
+    "max_grad_norm": 1.0,
+    "use_clipped_value_loss": true,
+    "normalize_advantage_per_mini_batch": false
+  },
+  "logger": "tensorboard",
+  "seed": 7,
+  "max_iterations": 150
+}

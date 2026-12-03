@@ -1,0 +1,524 @@
+{
+  "best_tpn_cfg": {
+    "n_prime": 18.0,
+    "alpha_los": 0.8,
+    "grav_bias": 0.5
+  },
+  "best_kal_cfg": {
+    "n_prime": 18.0,
+    "alpha": 0.75,
+    "beta": 0.18,
+    "tau_lead": 0.05,
+    "grav_bias": 1.0
+  },
+  "tpn_grid": [
+    {
+      "n_prime": 8.0,
+      "alpha_los": 0.35,
+      "grav_bias": 0.5,
+      "val_sr": 0.0273,
+      "med_m": 90.15
+    },
+    {
+      "n_prime": 8.0,
+      "alpha_los": 0.35,
+      "grav_bias": 1.0,
+      "val_sr": 0.0312,
+      "med_m": 87.37
+    },
+    {
+      "n_prime": 8.0,
+      "alpha_los": 0.55,
+      "grav_bias": 0.5,
+      "val_sr": 0.0469,
+      "med_m": 92.68
+    },
+    {
+      "n_prime": 8.0,
+      "alpha_los": 0.55,
+      "grav_bias": 1.0,
+      "val_sr": 0.0352,
+      "med_m": 93.04
+    },
+    {
+      "n_prime": 8.0,
+      "alpha_los": 0.8,
+      "grav_bias": 0.5,
+      "val_sr": 0.0508,
+      "med_m": 92.14
+    },
+    {
+      "n_prime": 8.0,
+      "alpha_los": 0.8,
+      "grav_bias": 1.0,
+      "val_sr": 0.0234,
+      "med_m": 88.67
+    },
+    {
+      "n_prime": 12.0,
+      "alpha_los": 0.35,
+      "grav_bias": 0.5,
+      "val_sr": 0.0781,
+      "med_m": 78.54
+    },
+    {
+      "n_prime": 12.0,
+      "alpha_los": 0.35,
+      "grav_bias": 1.0,
+      "val_sr": 0.0898,
+      "med_m": 88.35
+    },
+    {
+      "n_prime": 12.0,
+      "alpha_los": 0.55,
+      "grav_bias": 0.5,
+      "val_sr": 0.0664,
+      "med_m": 76.32
+    },
+    {
+      "n_prime": 12.0,
+      "alpha_los": 0.55,
+      "grav_bias": 1.0,
+      "val_sr": 0.0703,
+      "med_m": 73.17
+    },
+    {
+      "n_prime": 12.0,
+      "alpha_los": 0.8,
+      "grav_bias": 0.5,
+      "val_sr": 0.0547,
+      "med_m": 70.51
+    },
+    {
+      "n_prime": 12.0,
+      "alpha_los": 0.8,
+      "grav_bias": 1.0,
+      "val_sr": 0.082,
+      "med_m": 77.07
+    },
+    {
+      "n_prime": 15.0,
+      "alpha_los": 0.35,
+      "grav_bias": 0.5,
+      "val_sr": 0.0938,
+      "med_m": 75.83
+    },
+    {
+      "n_prime": 15.0,
+      "alpha_los": 0.35,
+      "grav_bias": 1.0,
+      "val_sr": 0.1172,
+      "med_m": 76.31
+    },
+    {
+      "n_prime": 15.0,
+      "alpha_los": 0.55,
+      "grav_bias": 0.5,
+      "val_sr": 0.1641,
+      "med_m": 65.27
+    },
+    {
+      "n_prime": 15.0,
+      "alpha_los": 0.55,
+      "grav_bias": 1.0,
+      "val_sr": 0.1484,
+      "med_m": 66.89
+    },
+    {
+      "n_prime": 15.0,
+      "alpha_los": 0.8,
+      "grav_bias": 0.5,
+      "val_sr": 0.1328,
+      "med_m": 67.42
+    },
+    {
+      "n_prime": 15.0,
+      "alpha_los": 0.8,
+      "grav_bias": 1.0,
+      "val_sr": 0.1484,
+      "med_m": 68.81
+    },
+    {
+      "n_prime": 18.0,
+      "alpha_los": 0.35,
+      "grav_bias": 0.5,
+      "val_sr": 0.1406,
+      "med_m": 62.48
+    },
+    {
+      "n_prime": 18.0,
+      "alpha_los": 0.35,
+      "grav_bias": 1.0,
+      "val_sr": 0.1562,
+      "med_m": 66.31
+    },
+    {
+      "n_prime": 18.0,
+      "alpha_los": 0.55,
+      "grav_bias": 0.5,
+      "val_sr": 0.168,
+      "med_m": 64.3
+    },
+    {
+      "n_prime": 18.0,
+      "alpha_los": 0.55,
+      "grav_bias": 1.0,
+      "val_sr": 0.168,
+      "med_m": 64.56
+    },
+    {
+      "n_prime": 18.0,
+      "alpha_los": 0.8,
+      "grav_bias": 0.5,
+      "val_sr": 0.1875,
+      "med_m": 63.6
+    },
+    {
+      "n_prime": 18.0,
+      "alpha_los": 0.8,
+      "grav_bias": 1.0,
+      "val_sr": 0.1641,
+      "med_m": 65.51
+    }
+  ],
+  "kal_grid": [
+    {
+      "n_prime": 10.0,
+      "alpha": 0.45,
+      "beta": 0.06,
+      "tau_lead": 0.02,
+      "val_sr": 0.0742,
+      "med_m": 82.75
+    },
+    {
+      "n_prime": 10.0,
+      "alpha": 0.45,
+      "beta": 0.06,
+      "tau_lead": 0.05,
+      "val_sr": 0.0742,
+      "med_m": 79.7
+    },
+    {
+      "n_prime": 10.0,
+      "alpha": 0.6,
+      "beta": 0.12,
+      "tau_lead": 0.02,
+      "val_sr": 0.0547,
+      "med_m": 82.24
+    },
+    {
+      "n_prime": 10.0,
+      "alpha": 0.6,
+      "beta": 0.12,
+      "tau_lead": 0.05,
+      "val_sr": 0.043,
+      "med_m": 74.79
+    },
+    {
+      "n_prime": 10.0,
+      "alpha": 0.75,
+      "beta": 0.18,
+      "tau_lead": 0.02,
+      "val_sr": 0.0508,
+      "med_m": 85.5
+    },
+    {
+      "n_prime": 10.0,
+      "alpha": 0.75,
+      "beta": 0.18,
+      "tau_lead": 0.05,
+      "val_sr": 0.0391,
+      "med_m": 79.92
+    },
+    {
+      "n_prime": 14.0,
+      "alpha": 0.45,
+      "beta": 0.06,
+      "tau_lead": 0.02,
+      "val_sr": 0.1211,
+      "med_m": 72.82
+    },
+    {
+      "n_prime": 14.0,
+      "alpha": 0.45,
+      "beta": 0.06,
+      "tau_lead": 0.05,
+      "val_sr": 0.1445,
+      "med_m": 74.47
+    },
+    {
+      "n_prime": 14.0,
+      "alpha": 0.6,
+      "beta": 0.12,
+      "tau_lead": 0.02,
+      "val_sr": 0.1562,
+      "med_m": 69.42
+    },
+    {
+      "n_prime": 14.0,
+      "alpha": 0.6,
+      "beta": 0.12,
+      "tau_lead": 0.05,
+      "val_sr": 0.1445,
+      "med_m": 63.43
+    },
+    {
+      "n_prime": 14.0,
+      "alpha": 0.75,
+      "beta": 0.18,
+      "tau_lead": 0.02,
+      "val_sr": 0.1367,
+      "med_m": 69.24
+    },
+    {
+      "n_prime": 14.0,
+      "alpha": 0.75,
+      "beta": 0.18,
+      "tau_lead": 0.05,
+      "val_sr": 0.168,
+      "med_m": 63.39
+    },
+    {
+      "n_prime": 18.0,
+      "alpha": 0.45,
+      "beta": 0.06,
+      "tau_lead": 0.02,
+      "val_sr": 0.1836,
+      "med_m": 57.54
+    },
+    {
+      "n_prime": 18.0,
+      "alpha": 0.45,
+      "beta": 0.06,
+      "tau_lead": 0.05,
+      "val_sr": 0.1758,
+      "med_m": 57.43
+    },
+    {
+      "n_prime": 18.0,
+      "alpha": 0.6,
+      "beta": 0.12,
+      "tau_lead": 0.02,
+      "val_sr": 0.1797,
+      "med_m": 51.14
+    },
+    {
+      "n_prime": 18.0,
+      "alpha": 0.6,
+      "beta": 0.12,
+      "tau_lead": 0.05,
+      "val_sr": 0.2109,
+      "med_m": 53.99
+    },
+    {
+      "n_prime": 18.0,
+      "alpha": 0.75,
+      "beta": 0.18,
+      "tau_lead": 0.02,
+      "val_sr": 0.1758,
+      "med_m": 60.51
+    },
+    {
+      "n_prime": 18.0,
+      "alpha": 0.75,
+      "beta": 0.18,
+      "tau_lead": 0.05,
+      "val_sr": 0.2148,
+      "med_m": 52.95
+    }
+  ],
+  "test_seed101": {
+    "apn_rate": {
+      "overall": {
+        "episodes": 256,
+        "sr": 0.0859,
+        "miss_med_m": 83.86,
+        "miss_p90_m": 330.58,
+        "term_speed_mps": 603.5,
+        "flight_time_s": 3.89,
+        "sat_frac": 0.4179,
+        "mean_du": 0.0688,
+        "lock_loss_frac": 0.0147
+      },
+      "by_type": {
+        "straight": {
+          "episodes": 77,
+          "sr": 0.1558,
+          "miss_med_m": 54.57,
+          "miss_p90_m": 147.13,
+          "term_speed_mps": 612.8,
+          "flight_time_s": 3.72,
+          "sat_frac": 0.3367,
+          "mean_du": 0.0682,
+          "lock_loss_frac": 0.0117
+        },
+        "weave": {
+          "episodes": 95,
+          "sr": 0.0737,
+          "miss_med_m": 72.89,
+          "miss_p90_m": 140.51,
+          "term_speed_mps": 615.8,
+          "flight_time_s": 3.76,
+          "sat_frac": 0.358,
+          "mean_du": 0.0735,
+          "lock_loss_frac": 0.0148
+        },
+        "barrel": {
+          "episodes": 84,
+          "sr": 0.0357,
+          "miss_med_m": 212.06,
+          "miss_p90_m": 393.1,
+          "term_speed_mps": 581.1,
+          "flight_time_s": 4.2,
+          "sat_frac": 0.5601,
+          "mean_du": 0.0642,
+          "lock_loss_frac": 0.0174
+        }
+      }
+    },
+    "tpn": {
+      "overall": {
+        "episodes": 256,
+        "sr": 0.1523,
+        "miss_med_m": 61.37,
+        "miss_p90_m": 321.16,
+        "term_speed_mps": 607.3,
+        "flight_time_s": 3.88,
+        "sat_frac": 0.3881,
+        "mean_du": 0.0674,
+        "lock_loss_frac": 0.0127
+      },
+      "by_type": {
+        "straight": {
+          "episodes": 77,
+          "sr": 0.2078,
+          "miss_med_m": 44.96,
+          "miss_p90_m": 112.98,
+          "term_speed_mps": 616.4,
+          "flight_time_s": 3.71,
+          "sat_frac": 0.31,
+          "mean_du": 0.0661,
+          "lock_loss_frac": 0.0092
+        },
+        "weave": {
+          "episodes": 95,
+          "sr": 0.1684,
+          "miss_med_m": 54.97,
+          "miss_p90_m": 126.84,
+          "term_speed_mps": 616.4,
+          "flight_time_s": 3.75,
+          "sat_frac": 0.315,
+          "mean_du": 0.0726,
+          "lock_loss_frac": 0.0118
+        },
+        "barrel": {
+          "episodes": 84,
+          "sr": 0.0833,
+          "miss_med_m": 220.36,
+          "miss_p90_m": 398.08,
+          "term_speed_mps": 588.8,
+          "flight_time_s": 4.18,
+          "sat_frac": 0.5425,
+          "mean_du": 0.0626,
+          "lock_loss_frac": 0.0168
+        }
+      }
+    },
+    "tpn_tuned": {
+      "overall": {
+        "episodes": 256,
+        "sr": 0.1953,
+        "miss_med_m": 57.02,
+        "miss_p90_m": 269.84,
+        "term_speed_mps": 607.8,
+        "flight_time_s": 3.89,
+        "sat_frac": 0.413,
+        "mean_du": 0.0769,
+        "lock_loss_frac": 0.0124
+      },
+      "by_type": {
+        "straight": {
+          "episodes": 77,
+          "sr": 0.2727,
+          "miss_med_m": 45.07,
+          "miss_p90_m": 102.13,
+          "term_speed_mps": 621.5,
+          "flight_time_s": 3.71,
+          "sat_frac": 0.3217,
+          "mean_du": 0.0777,
+          "lock_loss_frac": 0.0092
+        },
+        "weave": {
+          "episodes": 95,
+          "sr": 0.2105,
+          "miss_med_m": 47.4,
+          "miss_p90_m": 124.74,
+          "term_speed_mps": 618.2,
+          "flight_time_s": 3.75,
+          "sat_frac": 0.3477,
+          "mean_du": 0.0848,
+          "lock_loss_frac": 0.0114
+        },
+        "barrel": {
+          "episodes": 84,
+          "sr": 0.1071,
+          "miss_med_m": 174.66,
+          "miss_p90_m": 410.04,
+          "term_speed_mps": 583.6,
+          "flight_time_s": 4.2,
+          "sat_frac": 0.5705,
+          "mean_du": 0.0672,
+          "lock_loss_frac": 0.0164
+        }
+      }
+    },
+    "kalman_apn": {
+      "overall": {
+        "episodes": 256,
+        "sr": 0.25,
+        "miss_med_m": 45.32,
+        "miss_p90_m": 268.75,
+        "term_speed_mps": 610.0,
+        "flight_time_s": 3.88,
+        "sat_frac": 0.4154,
+        "mean_du": 0.1114,
+        "lock_loss_frac": 0.0109
+      },
+      "by_type": {
+        "straight": {
+          "episodes": 77,
+          "sr": 0.4026,
+          "miss_med_m": 25.74,
+          "miss_p90_m": 90.49,
+          "term_speed_mps": 622.7,
+          "flight_time_s": 3.7,
+          "sat_frac": 0.3121,
+          "mean_du": 0.1148,
+          "lock_loss_frac": 0.0067
+        },
+        "weave": {
+          "episodes": 95,
+          "sr": 0.2316,
+          "miss_med_m": 43.72,
+          "miss_p90_m": 117.58,
+          "term_speed_mps": 619.4,
+          "flight_time_s": 3.75,
+          "sat_frac": 0.3563,
+          "mean_du": 0.1221,
+          "lock_loss_frac": 0.0111
+        },
+        "barrel": {
+          "episodes": 84,
+          "sr": 0.131,
+          "miss_med_m": 158.31,
+          "miss_p90_m": 386.98,
+          "term_speed_mps": 587.7,
+          "flight_time_s": 4.2,
+          "sat_frac": 0.577,
+          "mean_du": 0.0961,
+          "lock_loss_frac": 0.0143
+        }
+      }
+    }
+  }
+}

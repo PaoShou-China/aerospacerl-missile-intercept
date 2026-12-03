@@ -1,0 +1,43 @@
+{
+  "seeds": [
+    7,
+    13,
+    21
+  ],
+  "sr": {
+    "mean": 0.7474,
+    "std": 0.026
+  },
+  "miss_med_m": {
+    "mean": 13.3967,
+    "std": 0.1358
+  },
+  "miss_p90_m": {
+    "mean": 49.95,
+    "std": 4.6885
+  },
+  "term_speed_mps": {
+    "mean": 617.8,
+    "std": 0.2
+  },
+  "sat_frac": {
+    "mean": 0.3007,
+    "std": 0.0075
+  },
+  "mean_du": {
+    "mean": 0.1021,
+    "std": 0.0009
+  },
+  "sr_straight": {
+    "mean": 0.8701,
+    "std": 0.0225
+  },
+  "sr_weave": {
+    "mean": 0.8421,
+    "std": 0.0211
+  },
+  "sr_barrel": {
+    "mean": 0.5278,
+    "std": 0.0383
+  }
+}

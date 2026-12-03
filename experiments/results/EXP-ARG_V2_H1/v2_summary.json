@@ -1,0 +1,233 @@
+{
+  "config": {
+    "history_len": 1,
+    "seeds": "7,13,21",
+    "updates": 180,
+    "num_envs": 512,
+    "tag": "arg_v2_h1"
+  },
+  "seeds": {
+    "seed_7": {
+      "overall": {
+        "episodes": 256,
+        "sr": 0.7578,
+        "miss_med_m": 13.3,
+        "miss_p90_m": 39.07,
+        "term_speed_mps": 618.1,
+        "flight_time_s": 3.85,
+        "sat_frac": 0.3151,
+        "mean_du": 0.102,
+        "lock_loss_frac": 0.0007
+      },
+      "by_type": {
+        "straight": {
+          "episodes": 77,
+          "sr": 0.8831,
+          "miss_med_m": 12.06,
+          "miss_p90_m": 16.9,
+          "term_speed_mps": 632.7,
+          "flight_time_s": 3.65,
+          "sat_frac": 0.248,
+          "mean_du": 0.1083,
+          "lock_loss_frac": 0.0003
+        },
+        "weave": {
+          "episodes": 95,
+          "sr": 0.8842,
+          "miss_med_m": 12.63,
+          "miss_p90_m": 15.68,
+          "term_speed_mps": 631.9,
+          "flight_time_s": 3.68,
+          "sat_frac": 0.2773,
+          "mean_du": 0.1087,
+          "lock_loss_frac": 0.0004
+        },
+        "barrel": {
+          "episodes": 84,
+          "sr": 0.5,
+          "miss_med_m": 14.91,
+          "miss_p90_m": 151.44,
+          "term_speed_mps": 589.0,
+          "flight_time_s": 4.22,
+          "sat_frac": 0.4194,
+          "mean_du": 0.0888,
+          "lock_loss_frac": 0.0015
+        }
+      },
+      "train_wall_s": 4793.6,
+      "selected_ckpt": "checkpoint.pt",
+      "val_seed42_curve": [
+        {
+          "ckpt": "checkpoint.pt",
+          "val_sr": 0.6953,
+          "val_med_m": 13.56
+        }
+      ],
+      "latency": {
+        "cuda": {
+          "mean_ms": 0.2311,
+          "p95_ms": 0.3845,
+          "p99_ms": 0.4568
+        },
+        "cpu": {
+          "mean_ms": 0.0542,
+          "p95_ms": 0.0666,
+          "p99_ms": 0.1108
+        }
+      }
+    },
+    "seed_13": {
+      "overall": {
+        "episodes": 256,
+        "sr": 0.75,
+        "miss_med_m": 13.63,
+        "miss_p90_m": 52.84,
+        "term_speed_mps": 619.0,
+        "flight_time_s": 3.84,
+        "sat_frac": 0.296,
+        "mean_du": 0.1014,
+        "lock_loss_frac": 0.0008
+      },
+      "by_type": {
+        "straight": {
+          "episodes": 77,
+          "sr": 0.8961,
+          "miss_med_m": 12.66,
+          "miss_p90_m": 15.83,
+          "term_speed_mps": 632.6,
+          "flight_time_s": 3.65,
+          "sat_frac": 0.2315,
+          "mean_du": 0.1074,
+          "lock_loss_frac": 0.0005
+        },
+        "weave": {
+          "episodes": 95,
+          "sr": 0.8421,
+          "miss_med_m": 12.97,
+          "miss_p90_m": 16.89,
+          "term_speed_mps": 632.1,
+          "flight_time_s": 3.68,
+          "sat_frac": 0.2665,
+          "mean_du": 0.1072,
+          "lock_loss_frac": 0.0006
+        },
+        "barrel": {
+          "episodes": 84,
+          "sr": 0.5119,
+          "miss_med_m": 14.85,
+          "miss_p90_m": 151.96,
+          "term_speed_mps": 591.8,
+          "flight_time_s": 4.21,
+          "sat_frac": 0.3885,
+          "mean_du": 0.0894,
+          "lock_loss_frac": 0.0014
+        }
+      },
+      "train_wall_s": 4592.1,
+      "selected_ckpt": "checkpoint.pt",
+      "val_seed42_curve": [
+        {
+          "ckpt": "checkpoint.pt",
+          "val_sr": 0.6992,
+          "val_med_m": 13.45
+        }
+      ]
+    },
+    "seed_21": {
+      "overall": {
+        "episodes": 256,
+        "sr": 0.7227,
+        "miss_med_m": 13.69,
+        "miss_p90_m": 51.15,
+        "term_speed_mps": 617.2,
+        "flight_time_s": 3.84,
+        "sat_frac": 0.3159,
+        "mean_du": 0.0997,
+        "lock_loss_frac": 0.0008
+      },
+      "by_type": {
+        "straight": {
+          "episodes": 77,
+          "sr": 0.8312,
+          "miss_med_m": 12.13,
+          "miss_p90_m": 22.41,
+          "term_speed_mps": 630.7,
+          "flight_time_s": 3.65,
+          "sat_frac": 0.2647,
+          "mean_du": 0.1066,
+          "lock_loss_frac": 0.0005
+        },
+        "weave": {
+          "episodes": 95,
+          "sr": 0.8737,
+          "miss_med_m": 13.25,
+          "miss_p90_m": 17.71,
+          "term_speed_mps": 630.2,
+          "flight_time_s": 3.68,
+          "sat_frac": 0.2948,
+          "mean_du": 0.1053,
+          "lock_loss_frac": 0.0005
+        },
+        "barrel": {
+          "episodes": 84,
+          "sr": 0.4524,
+          "miss_med_m": 17.51,
+          "miss_p90_m": 155.36,
+          "term_speed_mps": 590.0,
+          "flight_time_s": 4.21,
+          "sat_frac": 0.3866,
+          "mean_du": 0.0871,
+          "lock_loss_frac": 0.0013
+        }
+      },
+      "train_wall_s": 4722.7,
+      "selected_ckpt": "checkpoint.pt",
+      "val_seed42_curve": [
+        {
+          "ckpt": "checkpoint.pt",
+          "val_sr": 0.707,
+          "val_med_m": 13.52
+        }
+      ]
+    }
+  },
+  "aggregate": {
+    "n_seeds": 3,
+    "sr": {
+      "mean": 0.7435,
+      "std": 0.0184
+    },
+    "miss_med_m": {
+      "mean": 13.54,
+      "std": 0.21
+    },
+    "miss_p90_m": {
+      "mean": 47.6867,
+      "std": 7.5099
+    },
+    "term_speed_mps": {
+      "mean": 618.1,
+      "std": 0.9
+    },
+    "sat_frac": {
+      "mean": 0.309,
+      "std": 0.0113
+    },
+    "mean_du": {
+      "mean": 0.101,
+      "std": 0.0012
+    },
+    "sr_straight": {
+      "mean": 0.8701,
+      "std": 0.0343
+    },
+    "sr_weave": {
+      "mean": 0.8667,
+      "std": 0.0219
+    },
+    "sr_barrel": {
+      "mean": 0.4881,
+      "std": 0.0315
+    }
+  }
+}

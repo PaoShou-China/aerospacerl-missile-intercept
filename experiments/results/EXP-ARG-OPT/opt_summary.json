@@ -1,0 +1,112 @@
+{
+  "seeds": {
+    "seed_7": {
+      "overall": {
+        "episodes": 256,
+        "sr": 0.6875,
+        "miss_med_m": 13.93,
+        "miss_p90_m": 52.41,
+        "term_speed_mps": 617.8,
+        "flight_time_s": 3.85,
+        "sat_frac": 0.3008,
+        "mean_du": 0.1013,
+        "lock_loss_frac": 0.0009
+      },
+      "by_type": {
+        "straight": {
+          "episodes": 77,
+          "sr": 0.8571,
+          "miss_med_m": 12.76,
+          "miss_p90_m": 26.85,
+          "term_speed_mps": 633.2,
+          "flight_time_s": 3.65,
+          "sat_frac": 0.235,
+          "mean_du": 0.1086,
+          "lock_loss_frac": 0.0005
+        },
+        "weave": {
+          "episodes": 95,
+          "sr": 0.7895,
+          "miss_med_m": 13.27,
+          "miss_p90_m": 21.97,
+          "term_speed_mps": 631.8,
+          "flight_time_s": 3.68,
+          "sat_frac": 0.2744,
+          "mean_du": 0.107,
+          "lock_loss_frac": 0.0007
+        },
+        "barrel": {
+          "episodes": 84,
+          "sr": 0.4167,
+          "miss_med_m": 16.5,
+          "miss_p90_m": 163.68,
+          "term_speed_mps": 587.9,
+          "flight_time_s": 4.22,
+          "sat_frac": 0.3909,
+          "mean_du": 0.0882,
+          "lock_loss_frac": 0.0014
+        }
+      },
+      "train_wall_s": 5006.8,
+      "selected_ckpt": "checkpoint.pt",
+      "val_seed42_curve": [
+        {
+          "ckpt": "checkpoint.pt",
+          "val_sr": 0.6914,
+          "val_med_m": 13.67
+        }
+      ],
+      "latency": {
+        "cuda": {
+          "mean_ms": 0.2463,
+          "p95_ms": 0.356,
+          "p99_ms": 1.0017
+        },
+        "cpu": {
+          "mean_ms": 0.1389,
+          "p95_ms": 0.3747,
+          "p99_ms": 1.0611
+        }
+      }
+    }
+  },
+  "aggregate": {
+    "n_seeds": 1,
+    "sr": {
+      "mean": 0.6875,
+      "std": 0.0
+    },
+    "miss_med_m": {
+      "mean": 13.93,
+      "std": 0.0
+    },
+    "miss_p90_m": {
+      "mean": 52.41,
+      "std": 0.0
+    },
+    "term_speed_mps": {
+      "mean": 617.8,
+      "std": 0.0
+    },
+    "sat_frac": {
+      "mean": 0.3008,
+      "std": 0.0
+    },
+    "mean_du": {
+      "mean": 0.1013,
+      "std": 0.0
+    },
+    "sr_straight": {
+      "mean": 0.8571,
+      "std": 0.0
+    },
+    "sr_weave": {
+      "mean": 0.7895,
+      "std": 0.0
+    },
+    "sr_barrel": {
+      "mean": 0.4167,
+      "std": 0.0
+    }
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "task": {
+    "vehicle": "missile",
+    "num_envs": 512,
+    "backend": "gpu",
+    "implementation": "fully_tensorized_dynamics",
+    "task_defaults": "project-authored 6-DOF intercept",
+    "reward_variant": "terminal_gauss",
+    "aero": "realistic",
+    "realism_version": "1.8",
+    "domain_randomize": {
+      "thrust": [
+        0.985,
+        1.015
+      ],
+      "mass": [
+        0.985,
+        1.015
+      ],
+      "sensor": [
+        0.9,
+        1.1
+      ],
+      "cg": [
+        0.975,
+        1.025
+      ],
+      "cg_y": [
+        0.975,
+        1.025
+      ],
+      "cg_z": [
+        0.975,
+        1.025
+      ],
+      "inertia": [
+        0.95,
+        1.05
+      ],
+      "inertia_x": [
+        0.95,
+        1.05
+      ],
+      "inertia_y": [
+        0.95,
+        1.05
+      ],
+      "inertia_z": [
+        0.95,
+        1.05
+      ],
+      "cl_alpha": [
+        0.96,
+        1.04
+      ],
+      "cd0": [
+        0.925,
+        1.075
+      ],
+      "stall": [
+        0.95,
+        1.05
+      ],
+      "oswald": [
+        0.975,
+        1.025
+      ],
+      "actuator_deadband": [
+        0.75,
+        1.5
+      ],
+      "actuator_backlash": [
+        0.75,
+        1.5
+      ],
+      "actuator_asymmetry": [
+        0.85,
+        1.15
+      ],
+      "actuator_delay": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "provenance": {
+    "git_sha": "165388cbb51d6339e2d4b8523c56257a37332375",
+    "git_dirty": true,
+    "realism_version": "1.8",
+    "performance_flags": {
+      "performance": false,
+      "AEROSPACE_GENESIS_PERFORMANCE": "1",
+      "AEROSPACE_NATIVE_CAPTURE": "1",
+      "AEROSPACE_SEGMENT_GRAPHS": "1",
+      "AEROSPACE_FUSE": "0"
+    }
+  },
+  "device": "cuda:0",
+  "updates": 100,
+  "algo": "ppo",
+  "transitions": 13107200,
+  "train_wall_seconds": 2754.7736410999787,
+  "train_throughput_steps_per_s": 4758.0,
+  "peak_vram_gib": 0.18,
+  "completed_episodes": 56689,
+  "completed_successes": 38310,
+  "physics_step_calls": 102400,
+  "timing": {
+    "init_seconds": 27.55,
+    "learn_seconds": 2754.77,
+    "sampling_seconds": 2677.5,
+    "reset_seconds": 460.76,
+    "ppo_update_seconds": 15.16,
+    "learn_other_seconds": 62.12,
+    "total_seconds": 2782.34,
+    "basis": "host perf_counter wall clock, no per-step CUDA sync; stage values include host-side kernel launch/submission time, so they rank bottlenecks but are not GPU-only durations"
+  },
+  "note": "Original default tasks on device-resident tensors; NumPy seeded RNG bitstreams and physics engine numerics are not identical to PyFlyt.",
+  "completed_metrics": {
+    "miss_distance": 34.4398825168904,
+    "kill_rate": 0.67579248178659,
+    "miss_rate": 0.32420751821341,
+    "timeout_rate": 0.0,
+    "rew_progress": 0.0,
+    "rew_align": 0.0,
+    "rew_kill": 0.0,
+    "rew_miss": 0.0
+  },
+  "experiment_meta": {
+    "runner_init_hook": {
+      "zero_init_actor_output": true,
+      "initial_output_std": 0.07999999821186066
+    }
+  }
+}
