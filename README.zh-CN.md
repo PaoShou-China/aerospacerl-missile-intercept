@@ -24,7 +24,7 @@
 
 本仓库包含基于 [AerospaceRL](https://github.com/PaoShou-China/aerospace-rl-benchmark) 开展的 **6-DoF 助推-滑翔导弹制导控制一体化（IGC）** 实验代码、训练/评测脚本与实验结果，聚焦雷达罩斜率误差、寻的头滞后、体轴角速率饱和与气动参数摄动下的强机动目标拦截问题。
 
-- **作者单位：** 陈东和、龚钰轩、程林（通信作者）、龚胜平、吴迪 — 北京航空航天大学宇航学院。
+- **作者单位：** 陈东和、龚钰轩、程林（通信作者）、龚胜平、武迪 — 北京航空航天大学宇航学院。
 - **上游基准平台：** [PaoShou-China/aerospace-rl-benchmark](https://github.com/PaoShou-China/aerospace-rl-benchmark)（任务 ID：`missile`）。所有实验严格遵守原始基准动力学、观测/动作接口与成功判据，不做私自修改。
 
 ## 快速开始
