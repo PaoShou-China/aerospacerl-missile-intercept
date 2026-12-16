@@ -52,7 +52,7 @@
 \affil[3]{\orgdiv{Beijing Key Laboratory of Reusable Space Vehicle System Design}, \orgname{Beihang University}, \orgaddress{\city{Beijing}, \postcode{102206}, \country{China}}}
 \affil[4]{\orgdiv{Key Laboratory of Spacecraft Design Optimization and Dynamic Simulation Technology, Ministry of Education}, \orgname{Beihang University}, \orgaddress{\city{Beijing}, \postcode{102206}, \country{China}}}
 
-\abstract{Integrated guidance and control (IGC) for six-degree-of-freedom (6-DoF) boost--coast interceptors against maneuvering targets is degraded by radome refraction, seeker lag, body-rate saturation, and aerodynamic uncertainty. Under these coupled effects, classical proportional navigation faces a sharp tradeoff between endgame maneuver bandwidth and closed-loop stability, while fixed-gate residual reinforcement learning (RL) degrades when the base prior saturates. We propose Adaptive Residual Guidance (ARG), operating directly on noisy, delayed seeker and inertial measurements. ARG combines a lock-aware $\alpha$--$\beta$ phase-lead proportional navigation prior with a causal short-horizon RL policy that jointly adapts a scalar prior gate, effective navigation ratio, and bounded body-rate residual. Linearized discrete-time analysis bounds the parasitic radome gain, loop phase lag, and measurement-noise variance. Evaluations on a 6-DoF benchmark validate ARG against tuned observer-based guidance and fixed-gate residual RL baselines.}
+\abstract{Integrated guidance and control (IGC) for six-degree-of-freedom (6-DoF) boost--coast interceptors against maneuvering targets is degraded by radome refraction, seeker lag, body-rate saturation, and aerodynamic uncertainty. Under these coupled effects, classical proportional navigation faces a sharp tradeoff between endgame maneuver bandwidth and closed-loop stability, while fixed-gate residual reinforcement learning (RL) degrades when the base prior saturates. We propose Adaptive Residual Guidance (ARG), operating directly on noisy, delayed seeker and inertial measurements. ARG combines a lock-aware $\alpha$--$\beta$ phase-lead proportional navigation prior with a causal short-horizon RL policy that jointly adapts a scalar prior gate, effective navigation ratio, and bounded body-rate residual. Linearized discrete-time analysis bounds the parasitic radome gain, loop phase lag, measurement-noise variance, and input-to-state stability margin. On a 6-DoF benchmark across 256 paired test engagements (3 training seeds), ARG achieves $74.7\% \pm 2.6\%$ overall hit rate and $52.8\% \pm 3.8\%$ barrel-roll capture ($+5.2\ \mathrm{pp}$ over fixed-gate residual PPO), cuts P90 miss distance by $9.6\ \mathrm{m}$ and saturation by $3.4\ \mathrm{pp}$ relative to a tuned Kalman-PN baseline, and runs in $0.029\ \mathrm{ms}$ on CPU.}
 
 \keywords{Integrated guidance and control, 6-DoF terminal interception, radome aberration slope, residual reinforcement learning, maneuvering targets, actuator saturation}
 
@@ -71,7 +71,7 @@ $g_\theta, N_{\mathrm{eff}}$ & = & learned prior gate, adaptive navigation ratio
 $\mathbf{o}_t, \mathbf{h}_t$ & = & observation vector, $H$-step causal history \\
 $\mathbf{p}, \mathbf{v}, \mathbf{p}_T, \mathbf{v}_T$ & = & missile/target inertial position, velocity (m, m/s) \\
 $\mathbf{q}, \mathbf{R}(\mathbf{q}), \mathbf{r}$ & = & quaternion, rotation matrix, LOS $\mathbf{p}_T{-}\mathbf{p}$ \\
-$\mathbf{u}_t, \mathbf{u}_t^{\mathrm{prior}}, \Delta\mathbf{u}_t$ & = & applied, prior, residual commands $\in[-1,1]^3$ \\
+$\mathbf{u}_t, \mathbf{u}_t^{\mathrm{prior}}, \Delta\mathbf{u}_\theta$ & = & applied, prior, residual commands $\in[-1,1]^3$ \\
 $\mathbf{v}_b, \boldsymbol{\omega}_b, \boldsymbol{\Omega}_{\max}$ & = & body velocity, rate, rate limits (m/s, rad/s) \\
 $\alpha, \beta, \kappa_r$ & = & AoA, sideslip (rad), radome slope (rad/rad) \\
 $\alpha_{\mathrm{obs}}, \beta_{\mathrm{obs}}, \sigma_\lambda$ & = & $\alpha$--$\beta$ observer gains, LOS-rate noise std (rad/s) \\
@@ -84,13 +84,13 @@ $\tau_s, \tau_a, \tau_\alpha$ & = & seeker, fin, airframe incidence time const. 
 \section{Introduction}
 \label{sec:intro}
 
-Atmospheric terminal interception of maneuvering targets is a central problem in aerospace integrated guidance and control (IGC)~\cite{zarchan2019tactical,siouris2004missile}. Unlike point-mass models, a six-degree-of-freedom (6-DoF) boost--coast, tail-controlled, skid-to-turn (STT) interceptor faces tight aerodynamic and energy limits~\cite{fleeman2006tactical,zipfel2014modeling}. After a brief boost, the vehicle coasts unpowered; hard lateral maneuvers elevate angle of attack and induced drag, bleeding airspeed and lengthening the airframe incidence lag $\tau_\alpha$. Simultaneously, homing must cope with radome refraction ($\kappa_r$)~\cite{nesline1983missile}, seeker tracking lag ($\tau_s$) and field-of-view (FOV) limits, transport delay, body-rate saturation, and multi-parameter plant dispersion.
+Atmospheric terminal interception of maneuvering targets is a central problem in aerospace integrated guidance and control (IGC)~\cite{zarchan2019tactical,siouris2004missile} (Fig.~\ref{fig:geometry}). Unlike point-mass models, a six-degree-of-freedom (6-DoF) boost--coast, tail-controlled, skid-to-turn (STT) interceptor faces tight aerodynamic and energy limits~\cite{fleeman2006tactical,zipfel2014modeling}. After a brief boost, the vehicle coasts unpowered; hard lateral maneuvers elevate angle of attack and induced drag, bleeding airspeed and lengthening the airframe incidence lag $\tau_\alpha$. Simultaneously, homing must cope with radome refraction ($\kappa_r$)~\cite{nesline1983missile}, seeker tracking lag ($\tau_s$) and field-of-view (FOV) limits, transport delay, body-rate saturation, and multi-parameter plant dispersion.
 
 Prior work follows model-based and learning-based lines. Model-based proportional navigation (PN) and augmented PN (APN)~\cite{zarchan2019tactical,siouris2004missile,yanushevsky2018modern}, often paired with $\alpha$--$\beta$ or Kalman trackers~\cite{kalata1984tracking}, remain standard baselines, though radome slope closes a parasitic attitude loop whose stability margin narrows at low dynamic pressure~\cite{nesline1983missile}. Recent analytical and optimization-based methods address 3-D FOV and impact-time/angle constraints~\cite{zhang2026impact}, kinetic-impact terminal guidance and control~\cite{song2025terminal}, cooperative pursuit--evasion capture under incomplete target information~\cite{chen2024luring}, dynamical energy-transition structure~\cite{fu2026gravity}, adaptive notch filtering for flexible-mode vibration suppression~\cite{jiang2026notch}, and real-time sequential convex programming guidance and replanning~\cite{belloni2026scvx,zhang2025fast}. Radome- and disturbance-aware IGC further incorporates angle-only observability analysis~\cite{seo2015observability} and impact-angle-constrained IGC~\cite{he2017impact}, but relies on accurate aerodynamic models, regime-specific tuning, or online optimization budgets that strain 6-DoF boost--coast endgames.
 
 Learning-based guidance adapts online at sub-millisecond inference cost, spanning angle-only RL~\cite{gaudet2020rl}, neural nonlinear optimal guidance~\cite{cheng2024neural}, learning-based trajectory and impact-point prediction for maneuvering and long-range vehicles~\cite{liang2025maneuver,ren2025impact}, deep neural structure identification and periodic-activation guidance networks~\cite{fu2026wsb,origer2026gcn}, reinforcement meta-learning for contingency control~\cite{shirobokov2026station}, and feedback-coefficient scheduled multi-constraint learning~\cite{hu2026rlnna}, often trained via Proximal Policy Optimization (PPO)~\cite{schulman2017proximal}. Yet end-to-end RL suffers from sparse hits, delayed noisy observations, and chatter. Physics-informed action parameterization~\cite{wei2026orbit}, hybrid DRL--PN~\cite{zhao2025deep}, and additive residual RL~\cite{johannink2019residual} inject analytical structure, but fixed-weight residual RL assumes an unsaturated base controller: when radome refraction, lag, and dispersion saturate the nominal prior, a fixed residual wastes authority canceling it.
 
-Thus, existing methods address FOV-constrained DRL--PN~\cite{zhao2025deep}, radome observability~\cite{seo2015observability}, or impact-constrained IGC~\cite{he2017impact,zhang2026impact} separately, leaving their 6-DoF boost--coast coupling under seeker lag and rate saturation unresolved. As shown in Section~\ref{sec:diag}, APN suffers a two-stage collapse under realistic aerodynamics and plant dispersion, while static gain reduction or low-pass filtering further degrades capture by starving endgame bandwidth. We therefore propose Adaptive Residual Guidance (ARG) (Fig.~\ref{fig:framework}), with three contributions:
+Thus, existing methods address FOV-constrained DRL--PN~\cite{zhao2025deep}, radome observability~\cite{seo2015observability}, or impact-constrained IGC~\cite{he2017impact,zhang2026impact} separately, leaving their 6-DoF boost--coast coupling under seeker lag and rate saturation unresolved. As shown in Section~\ref{sec:diag}, APN suffers a two-stage collapse under realistic aerodynamics and plant dispersion, while static gain reduction or low-pass filtering further degrades capture by starving endgame bandwidth. We therefore propose Adaptive Residual Guidance (ARG) (Section~\ref{sec:method}), with three contributions:
 \begin{enumerate}
 \item \emph{6-DoF failure diagnosis:} Per-maneuver (\texttt{straight/weave/barrel}) and causal-probe analysis revealing how incidence lag, radome refraction, and rate saturation induce a bandwidth--stability tradeoff.
 \item \emph{ARG architecture and discrete-time analysis:} A lock-aware $\alpha$--$\beta$ phase-lead PN prior, causal $H$-step history encoder with prior-command feedback, and orthogonal 4-dim adaptive gate/residual, backed by explicit parasitic-gain, phase-lead, and noise-variance bounds.
@@ -114,7 +114,41 @@ The remainder of the paper covers problem formulation and diagnostics (Section~\
 
 Consider a 6-DoF boost--coast, tail-controlled STT slender-body interceptor under seeker imperfections and parametric uncertainty (parameters in Table~\ref{tab:params}).
 
-\emph{Frames and kinematics.} Three frames describe the engagement: inertial ENU $\mathcal{F}_I$, body-fixed $\mathcal{F}_B$ ($+x$ longitudinal, $+y$ port, $+z$ up), and LOS geometry $\mathbf{r} = \mathbf{p}_T - \mathbf{p} \in \mathbb{R}^3$, $\hat{\mathbf{r}} = \mathbf{r}/\|\mathbf{r}\|_2$. Attitude uses unit quaternion $\mathbf{q} \in \mathbb{S}^3$, rotation matrix $\mathbf{R}(\mathbf{q}) \in \mathrm{SO}(3)$, and $\dot{\mathbf{q}} = \frac{1}{2}\,\mathbf{q} \otimes [0,\; \boldsymbol{\omega}_b^\top]^\top$~\cite{zipfel2014modeling}.
+\begin{lrbox}{\snboxparams}
+\footnotesize
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}ll|ll@{}}
+\toprule
+Parameter & Value / Range & Parameter & Value / Range \\
+\midrule
+\multicolumn{2}{@{}l|}{\emph{Airframe, Atmosphere, and Control}} & \multicolumn{2}{l@{}}{\emph{Seeker and Loop Imperfections}} \\
+Launch mass / burn & $150\ \mathrm{kg}$ / $30\%$ ($4\ \mathrm{s}$) & Radome slope $\kappa_r$~\cite{nesline1983missile} & $0.02\ \mathrm{rad/rad}$ \\
+Boost thrust / coast & $20\ \mathrm{kN}$ ($1\%$) / $t > 4\ \mathrm{s}$ & Seeker lag $\tau_s$ & $20\ \mathrm{ms}$ (120~Hz) \\
+$A_x, C_{n\alpha}, x_{\mathrm{cp}}, c_{mq}$ & $0.0314\ \mathrm{m^2}, 16\ \mathrm{rad}^{-1}, {-}0.45\ \mathrm{m}, 4\ \mathrm{kg{\cdot}m}$ & FOV / max range & $\pm 60^\circ$ / $20\ \mathrm{km}$ \\
+Tail fins ($x_{\mathrm{fin}}{=}{-}1.3\ \mathrm{m}$) & $\pm 35^\circ$, $800^\circ/\mathrm{s}$, $\tau_a{=}20\ \mathrm{ms}$ & Noise ($\sigma_\lambda, \sigma_\omega, \sigma_r$) & $2\ \mathrm{mrad/s}, 2\ \mathrm{mrad/s}, 2\ \mathrm{m}$ \\
+ISA density ($z{=}4\ \mathrm{km}$)~\cite{iso2533} & $\rho \approx 0.819\ \mathrm{kg/m^3}$ & Transport delay $d_L$ & $1$ step ($16.67\ \mathrm{ms}$) \\
+Phys. / PID / policy & $240$ / $120$ / $60\ \mathrm{Hz}$ & \multicolumn{2}{l@{}}{\emph{Parametric Plant Dispersion (18 Parameters)}} \\
+Rate limits $\boldsymbol{\Omega}_{\max}$ & $(6.0, 1.0, 1.0)\ \mathrm{rad/s}$ & Thrust, mass / noise & $\pm 1.5\%$ / $\pm 10\%$ \\
+\multicolumn{2}{@{}l|}{\emph{Engagement Geometry and Target Dynamics}} & CG / inertia tensor & $\pm 2.5\%$ / $\pm 5\%$ \\
+Range $R_0$ / alt. $z$~\cite{scukins2024bvr} & $2500\ \mathrm{m}$ / $4000\ \mathrm{m}$ & Aero. ($C_{l\alpha}, C_{D0}, \alpha_{\mathrm{stall}}, e$) & $\pm 4\%, \pm 7.5\%, \pm 5\%, \pm 2.5\%$ \\
+Speeds $V_{M0}, V_T$ & $250\ \mathrm{m/s}$ / $250\ \mathrm{m/s}$ & Fin deadband / asym. & $0.75$--$1.5\times$ / $\pm 15\%$ \\
+Aspect cone / lead & $\pm 37.5^\circ$ / $t_{\mathrm{go}} = 4.0\ \mathrm{s}$ & \multicolumn{2}{l@{}}{\emph{Policy Architecture and PPO Training}} \\
+Maneuver ($a_T, f_w, R_b$) & $7.5g$, $0.75\ \mathrm{Hz}$, $849.5\ \mathrm{m}$ & Envs / rollout $T_{\mathrm{roll}}$ & $512$ / $256$ ($4.27\ \mathrm{s}$) \\
+Target polar ($9\ \mathrm{t}$)~\cite{raymer2018aircraft} & $S{=}28\ \mathrm{m^2}, C_{D0}{=}0.02, \mathrm{AR}{=}3.5$ & Updates / $\gamma, \lambda_{\mathrm{GAE}}$ & $100$ ($13.1\mathrm{M}$ steps) / $0.998, 0.98$ \\
+Fuse $R_{\mathrm{kill}}$ / horizon & $15.0\ \mathrm{m}$ / $15.0\ \mathrm{s}$ & MLP / lr / $\sigma_0$ & $[128,128]$ / $1.5{\times}10^{-4}$ / $0.08$ \\
+\bottomrule
+\end{tabular}
+\end{lrbox}
+\begin{table}[t]
+\caption{Physical, Engagement, Seeker, Dispersion, and Training Parameters of the 6-DoF Benchmark.}
+\label{tab:params}
+\begin{tabular}{@{}c@{}}
+\resizebox{\textwidth}{!}{\usebox{\snboxparams}}
+\end{tabular}
+\end{table}
+
+\emph{Frames and kinematics.} Three frames describe the engagement (Fig.~\ref{fig:geometry}): inertial ENU $\mathcal{F}_I$, body-fixed $\mathcal{F}_B$ ($+x$ longitudinal, $+y$ port, $+z$ up) with body rate $\boldsymbol{\omega}_b = [\omega_p, \omega_q, \omega_r]^\top$, and LOS geometry $\mathbf{r} = \mathbf{p}_T - \mathbf{p} \in \mathbb{R}^3$, $\hat{\mathbf{r}} = \mathbf{r}/\|\mathbf{r}\|_2$. Attitude uses unit quaternion $\mathbf{q} \in \mathbb{S}^3$, rotation matrix $\mathbf{R}(\mathbf{q}) \in \mathrm{SO}(3)$, and $\dot{\mathbf{q}} = \frac{1}{2}\,\mathbf{q} \otimes [0,\; \boldsymbol{\omega}_b^\top]^\top$~\cite{zipfel2014modeling}, with gravity $\mathbf{g} = [0, 0, -g]^\top$ in $\mathcal{F}_I$.
 
 \emph{Rigid-body and boost--coast dynamics.} The vehicle has time-varying mass $m(t)$ and inertia $\mathbf{J}(t)$, with axial solid boost thrust $\mathbf{F}_{\mathrm{thrust}}(t) = [T(t), 0, 0]^\top$ over $[0, t_{\mathrm{burn}}]$ before unpowered coast ($t > t_{\mathrm{burn}}$). Propellant burns linearly with fraction $\mu_p$, scaling $m(t) = m_0(1 - \mu_p t / t_{\mathrm{burn}})$ and $\mathbf{J}(t)$ proportionally. Four cruciform tail fins $\boldsymbol{\delta} \in [-\delta_{\max}, \delta_{\max}]^4$ generate control torque:
 \begin{align}
@@ -130,19 +164,19 @@ where
 \begin{align}
 \mathbf{F}_{x,\mathrm{body}} &= -\tfrac{1}{2}\rho(z) C_{d,x}(M) A_x |v_{b,x}| v_{b,x}\mathbf{b}_x, \label{eq:drag}\\
 \mathbf{F}_{\mathrm{lat,body}} &= -\tfrac{1}{2}\rho(z)\|\mathbf{v}_b\|_2 A_x C_{n\alpha} \mathbf{v}_{b,\mathrm{lat}}, \label{eq:normforce}\\
-\boldsymbol{\tau}_{\mathrm{damp}} &= -c_{mq}\|\mathbf{v}_b\|_2\,\boldsymbol{\omega}_{b,\mathrm{lat}}. \label{eq:damp}
+\boldsymbol{\tau}_{\mathrm{damp}} &= -c_{mq}\|\mathbf{v}_b\|_2\,\boldsymbol{\omega}_{b,\mathrm{lat}}, \label{eq:damp}
 \end{align}
-Each fin sees local velocity $\mathbf{v}_{\mathrm{fin},i} = \mathbf{v}_b + \boldsymbol{\omega}_b \times \mathbf{r}_{\mathrm{fin},i}$, Mach-scaled lift slope $C_{l\alpha}(M)$, stall at $\pm\alpha_{\mathrm{stall}}$, and first-order servo dynamics with deadband/backlash $\mathcal{D}(\cdot)$ and rate/deflection limits~\cite{siouris2004missile,zipfel2014modeling}:
+with body longitudinal unit vector $\mathbf{b}_x = [1, 0, 0]^\top$, lateral velocity $\mathbf{v}_{b,\mathrm{lat}} = [0, v_{b,y}, v_{b,z}]^\top$, and lateral body rate $\boldsymbol{\omega}_{b,\mathrm{lat}} = [0, \omega_q, \omega_r]^\top$. Each fin sees local velocity $\mathbf{v}_{\mathrm{fin},i} = \mathbf{v}_b + \boldsymbol{\omega}_b \times \mathbf{r}_{\mathrm{fin},i}$, Mach-scaled lift slope $C_{l\alpha}(M)$, stall at $\pm\alpha_{\mathrm{stall}}$, and first-order servo dynamics with deadband/backlash $\mathcal{D}(\cdot)$ and rate/deflection limits~\cite{siouris2004missile,zipfel2014modeling}:
 \begin{equation}
 \tau_a \dot{\delta}_i = \operatorname{clip}\!\big(\mathcal{D}(\delta_{\mathrm{cmd},i}), -\delta_{\max}, \delta_{\max}\big) - \delta_i, \quad |\dot{\delta}_i| \le \dot{\delta}_{\max}. \label{eq:actdyn}
 \end{equation}
 
-\emph{Multi-rate control hierarchy.} Three synchronized rates govern closed-loop execution: physics ($f_{\mathrm{phys}}$), inner rate autopilot ($f_{\mathrm{ctrl}}$) with STT fin mixer (roll gearing $g_r$), and outer guidance policy ($f_{\mathrm{pol}} = 1/\Delta t$) outputting normalized rate commands $\mathbf{u}_t \in [-1, 1]^3$:
+\emph{Multi-rate control hierarchy.} Three synchronized rates govern closed-loop execution: physics ($f_{\mathrm{phys}}$), inner rate autopilot ($f_{\mathrm{ctrl}}$) with proportional gain $k_p$ and STT fin mixer (roll gearing $g_r$), and outer guidance policy ($f_{\mathrm{pol}} = 1/\Delta t$) outputting normalized rate commands $\mathbf{u}_t \in [-1, 1]^3$:
 \begin{align}
 \boldsymbol{\omega}_b^{\mathrm{cmd}} &= \boldsymbol{\Omega}_{\max} \odot \mathbf{u}_t, \label{eq:act}\\
 \mathbf{c}_{\mathrm{fin}} &= \operatorname{clip}\!\big(k_p(\boldsymbol{\omega}_b^{\mathrm{cmd}} - \boldsymbol{\omega}_b), -1, 1\big) = [p_c, q_c, r_c]^\top, \label{eq:pid}
 \end{align}
-mapped to $\boldsymbol{\delta}_{\mathrm{cmd}} = \operatorname{clip}([q_c + g_r p_c,\; q_c - g_r p_c,\; -r_c - g_r p_c,\; -r_c + g_r p_c]^\top, -1, 1)$.
+mapped to $\boldsymbol{\delta}_{\mathrm{cmd}} = \delta_{\max}\operatorname{clip}([q_c + g_r p_c,\; q_c - g_r p_c,\; -r_c - g_r p_c,\; -r_c + g_r p_c]^\top, -1, 1)$.
 
 \subsection{Engagement Geometry and Target Kinematics}
 \label{sec:engagement}
@@ -153,11 +187,11 @@ The interceptor initializes at range $R_0$ and altitude $z_M$ with lead toward n
 \mathbf{p}_T^{(1)}(t) &= \mathbf{p}_0 + V_T \mathbf{h}\, t + \mathbf{n}_\perp \frac{a_T}{\omega_w^2}\sin(\omega_w t + \phi) \quad (\text{weave}), \label{eq:t1}\\
 \mathbf{p}_T^{(2)}(t) &= \mathbf{c} + R_b[\cos\theta, \sin\theta, 0]^\top \quad (\text{barrel}), \label{eq:t2}
 \end{align}
-with acceleration $a_T$, weave frequency $\omega_w$, phase $\phi \sim \mathcal{U}[0, 2\pi)$, and turn radius $R_b = V_T^2/a_T$. Under realistic aerodynamics, \eqref{eq:t0}--\eqref{eq:t2} set target heading while speed $V(t)$ follows thrust--drag balance~\cite{raymer2018aircraft}:
+with initial position $\mathbf{p}_0$, unit heading $\mathbf{h}$, lateral normal $\mathbf{n}_\perp$, acceleration $a_T$, weave frequency $\omega_w$, phase $\phi \sim \mathcal{U}[0, 2\pi)$, turn center $\mathbf{c}$, radius $R_b = V_T^2/a_T$, and angle $\theta(t) = \theta_0 + (V_T/R_b)t$. Under realistic aerodynamics, \eqref{eq:t0}--\eqref{eq:t2} set target heading while speed $V(t)$ follows thrust--drag balance~\cite{raymer2018aircraft}:
 \begin{equation}
 \dot{V} = \frac{T(V, z) - D(V, n, z)}{m_T}, \quad D = \bar{q}S C_{D0} + \frac{(n m_T g)^2}{\bar{q}S \pi \mathrm{AR}\, e}, \label{eq:tenergy}
 \end{equation}
-at load factor $n$. Intercept occurs when substep range $d(t) < R_{\mathrm{kill}}$; episodes end on kill, closest-approach passage ($\mathbf{r} \cdot \mathbf{v}_{\mathrm{rel}} > 0$ post-boost), boundary violation, or $T_{\max}$.
+with wing area $S$, zero-lift drag $C_{D0}$, aspect ratio $\mathrm{AR}$, Oswald efficiency $e$, and load factor $n$. Intercept occurs when substep range $d(t) < R_{\mathrm{kill}}$; episodes end on kill, closest-approach passage ($\mathbf{r} \cdot \mathbf{v}_{\mathrm{rel}} > 0$ post-boost, $\mathbf{v}_{\mathrm{rel}} = \mathbf{v}_T - \mathbf{v}$), boundary violation, or $T_{\max}$.
 
 \subsection{Seeker Loop and Parametric Dispersion}
 \label{sec:disturbances}
@@ -206,18 +240,18 @@ Causal Probe (Real.+DR) & Zero-delay APN ($d_L{=}0$) & 10.9\% & 17.8\% & 12.7\% 
 \label{fig:stage1_diag}
 \end{figure}
 
-The policy observes only $\mathbf{o}_t \in \mathbb{R}^{n_o}$: IMU/navigation states $(\boldsymbol{\omega}_b, \mathbf{q}, \mathbf{v}_b, \mathbf{p})$, actuator/propulsion telemetry, and seeker target block $(\mathbf{r}_b, \mathbf{v}_{\mathrm{rel},b}, \boldsymbol{\lambda}_b, V_c, \|\mathbf{v}_T\|_2)$. Four coupled imperfections corrupt feedback. First, radome aberration ($\kappa_r$) refracts body LOS and LOS rate via $(\alpha, \beta)$~\cite{nesline1983missile,seo2015observability}:
+The policy observes only $\mathbf{o}_t \in \mathbb{R}^{n_o}$ ($n_o = 34$): IMU/navigation states $(\boldsymbol{\omega}_b, \mathbf{q}, \mathbf{v}_b, \mathbf{p})$, actuator/propulsion telemetry, and seeker target block $(\mathbf{r}_b, \mathbf{v}_{\mathrm{rel},b}, \boldsymbol{\lambda}_b, V_c, \|\mathbf{v}_T\|_2)$. Four coupled imperfections corrupt feedback. First, radome aberration ($\kappa_r$) refracts body LOS and LOS rate via $(\alpha, \beta)$~\cite{nesline1983missile,seo2015observability}:
 \begin{align}
 \tilde{\mathbf{r}}_b^{\mathrm{rad}} &= \mathbf{R}_z(-\kappa_r \beta)\mathbf{R}_y(-\kappa_r \alpha)\mathbf{r}_b, \nonumber\\
 \tilde{\boldsymbol{\lambda}}_b^{\mathrm{rad}} &= \mathbf{R}_z(-\kappa_r \beta)\mathbf{R}_y(-\kappa_r \alpha)\boldsymbol{\lambda}_b. \label{eq:radome}
 \end{align}
-Second, within FOV $\theta_{\mathrm{FOV}}$ and range $R_{\max}$, refracted measurements $\mathbf{y}_k^{\mathrm{rad}}$ pass through a seeker lag filter ($\tau_s$)~\cite{zarchan2019tactical,nesline1983missile}:
+Second, within FOV $\theta_{\mathrm{FOV}}$ and range $R_{\max}$, refracted measurements $\mathbf{y}_k^{\mathrm{rad}}$ pass through a seeker lag filter ($\tau_s$, step $\Delta t_c = 1/f_{\mathrm{ctrl}}$)~\cite{zarchan2019tactical,nesline1983missile}:
 \begin{equation}
 \tilde{\mathbf{y}}_k = \tilde{\mathbf{y}}_{k-1} + \frac{\Delta t_c}{\tau_s + \Delta t_c}\big(\mathbf{y}_k^{\mathrm{rad}} - \tilde{\mathbf{y}}_{k-1}\big), \label{eq:seekerlag}
 \end{equation}
-freezing with zeroed target channels upon lock loss. Third, Gaussian noise, gyro bias walk, and $d_L$-step latency ($z^{-d_L}$) degrade telemetry. Fourth, episode-wise plant dispersion $\boldsymbol{\xi} \sim \mathcal{P}_{\mathrm{DR}}$ randomizes propulsion, mass, CG, inertia, aerodynamics, noise, and actuators.
+freezing with zeroed target channels upon lock loss. Third, Gaussian noise, gyro bias walk, and $d_L$-step latency ($z^{-d_L}$) degrade telemetry. Fourth, episode-wise plant dispersion $\boldsymbol{\zeta} \sim \mathcal{P}_{\mathrm{DR}}$ randomizes propulsion, mass, CG, inertia, aerodynamics, noise, and actuators.
 
-\emph{Incidence lag, energy, and parasitic coupling.} In a pitch turn at speed $V$, body normal force \eqref{eq:normforce} yields $a_{\mathrm{lat}} \approx (\bar{q} A_x C_{n\alpha}/m)\alpha$, $\dot{\gamma} = a_{\mathrm{lat}}/V$, and $\dot{\alpha} = \omega_q - \dot{\gamma}$, giving the first-order incidence-lag transfer function~\cite{zarchan2019tactical,yanushevsky2018modern}:
+\emph{Incidence lag, energy, and parasitic coupling.} In a pitch turn at speed $V$, body normal force \eqref{eq:normforce} yields $a_{\mathrm{lat}} \approx (\bar{q} A_x C_{n\alpha}/m)\alpha$, flight-path rate $\dot{\gamma}_{\mathrm{fp}} = a_{\mathrm{lat}}/V$, and $\dot{\alpha} = \omega_q - \dot{\gamma}_{\mathrm{fp}}$, giving the first-order incidence-lag transfer function~\cite{zarchan2019tactical,yanushevsky2018modern}:
 \begin{align}
 G_\alpha(s) &= \frac{a_{\mathrm{lat}}(s)}{V\,\omega_q(s)} = \frac{1}{\tau_\alpha s + 1}, \nonumber\\
 \tau_\alpha &= \frac{mV}{\bar{q} A_x C_{n\alpha}} = \frac{2m}{\rho(z) V A_x C_{n\alpha}}. \label{eq:inc_lag}
@@ -226,12 +260,12 @@ For $\omega \gg \tau_\alpha^{-1}$, $|G_\alpha(j\omega)| = (1 + \omega^2\tau_\alp
 \begin{equation}
 \dot{E}_s = -\frac{D(V, \alpha, \boldsymbol{\delta})\,V}{mg} < 0. \label{eq:spec_energy}
 \end{equation}
-Rate saturation elevates $\alpha$ and induced drag, accelerating speed loss $V\downarrow$, which lengthens $\tau_\alpha \propto V^{-1}$ and amplifies radome parasitic gain $G_{\mathrm{para}} \propto \tau_\alpha/V \propto V^{-2}$. The resulting POMDP (hidden target class, true states, and $\boldsymbol{\xi}$) maximizes expected return combining closing progress, fuse hit payoff, and graded miss penalty.
+Rate saturation elevates $\alpha$ and induced drag, accelerating speed loss $V\downarrow$, which lengthens $\tau_\alpha \propto V^{-1}$ and amplifies radome parasitic gain $G_{\mathrm{para}} \propto \tau_\alpha/V \propto V^{-2}$. The resulting POMDP (hidden target class, true states, and $\boldsymbol{\zeta}$) maximizes expected return combining closing progress, fuse hit payoff, and graded miss penalty.
 
 \subsection{Failure Modes of Classical Guidance}
 \label{sec:diag}
 
-Evaluating APN ($N{=}15, \alpha{=}0.8$), TPN ($N'{=}15, 1g_\perp$), and PPN ($K{=}16$) over 256 paired episodes (Table~\ref{tab:stage1_diag}, Fig.~\ref{fig:stage1_diag}) exposes a two-stage collapse. Enabling realistic aerodynamics and seeker lag without DR drops APN SR from 85.5\% to 39.5\%, more than doubling saturation (18.4\% $\to$ 42.5\%) and roughness (0.022 $\to$ 0.048); TPN ($1g_\perp$) beats APN ($\frac{N}{2}g_\perp = 7.5g_\perp$) by $+14.8\ \mathrm{pp}$ (54.3\% vs.\ 39.5\%), confirming gravity-bias pitch saturation. Adding 18-parameter DR collapses both APN (11.3\%) and TPN (12.1\%), with barrel capture at 1.1\%.
+Evaluating APN ($N{=}15, \alpha{=}0.8$), TPN ($N'{=}15, 1g_\perp$), and PPN ($K{=}16$) over 256 paired episodes (Table~\ref{tab:stage1_diag}, Fig.~\ref{fig:stage1_diag}) exposes a two-stage collapse, where command roughness is $\|\Delta\mathbf{u}_t\|_2 \triangleq \|\mathbf{u}_t - \mathbf{u}_{t-1}\|_2$. Enabling realistic aerodynamics and seeker lag without DR drops APN SR from 85.5\% to 39.5\%, more than doubling saturation (18.4\% $\to$ 42.5\%) and roughness (0.022 $\to$ 0.048); TPN ($1g_\perp$) beats APN ($\frac{N}{2}g_\perp = 7.5g_\perp$) by $+14.8\ \mathrm{pp}$ (54.3\% vs.\ 39.5\%), confirming gravity-bias pitch saturation. Adding severe uncalibrated 18-parameter DR ($1.0\times$ scale with actuator-delay dispersion) collapses both APN (11.3\%) and TPN (12.1\%), with barrel capture at 1.1\%.
 
 Causal probes confirm a structural bandwidth--stability dilemma: lowering $N$ to 4--6 or filtering ($\alpha{=}0.2$) halves saturation (21.6\%--25.9\%) and roughness (0.028) but drops SR to 1.2\%--4.7\% by starving endgame bandwidth. Zeroing sensor noise (8.6\%) or 1-step latency (10.9\%) alone likewise fails, confirming that collapse stems from coupled radome-lag feedback, plant dispersion, and static guidance.
 
@@ -241,7 +275,7 @@ Causal probes confirm a structural bandwidth--stability dilemma: lowering $N$ to
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.94\textwidth]{fig2_scapr_block_diagram.pdf}
-\caption{Closed-loop Adaptive Residual Guidance (ARG) architecture. The 34-dim observation $\mathbf{o}_t$ drives the physical prior (M1) and $H$-step history encoder (M2); M3 fuses $(N_{\mathrm{eff}}, g_\theta, \Delta\mathbf{u}_\theta)$ into bounded rate commands $\mathbf{u}_t \in [-1, 1]^3$ for the 120~Hz rate-PID and 240~Hz 6-DoF plant with radome refraction, seeker lag $1/(\tau_s s + 1)$, and delay $z^{-1}$.}
+\caption{Closed-loop Adaptive Residual Guidance (ARG) architecture. The 34-dim observation $\mathbf{o}_t$ drives the physical prior (M1) and $H$-step history encoder (M2); M3 fuses $(N_{\mathrm{eff}}, g_\theta, \Delta\mathbf{u}_\theta)$ into bounded rate commands $\mathbf{u}_t \in [-1, 1]^3$ for the 120~Hz rate autopilot and 240~Hz 6-DoF plant with radome refraction, seeker lag $1/(\tau_s s + 1)$, and delay $z^{-1}$.}
 \label{fig:framework}
 \end{figure}
 
@@ -250,20 +284,20 @@ To break the bandwidth--stability dilemma and avoid saturated-prior conflicts in
 \subsection{Kalman-Lead Guidance Prior}
 \label{sec:m1}
 
-Let $L_t = \mathbb{I}(\|\tilde{\mathbf{r}}_{b,t}\|_2 > \epsilon_r)$ indicate seeker lock. To suppress noise while compensating seeker, transport, and actuator lags, M1 runs a lock-aware discrete $\alpha$--$\beta$ Kalman observer~\cite{kalata1984tracking} estimating body LOS rate $\hat{\boldsymbol{\lambda}}_{b,t}$ and derivative $\hat{\dot{\boldsymbol{\lambda}}}_{b,t}$:
+Let $L_t = \mathbb{I}(\|\tilde{\mathbf{r}}_{b,t}\|_2 > \epsilon_r)$ indicate seeker lock ($\epsilon_r > 0$). To suppress noise while compensating seeker, transport, and actuator lags, M1 runs a lock-aware discrete $\alpha$--$\beta$ Kalman observer~\cite{kalata1984tracking} estimating body LOS rate $\hat{\boldsymbol{\lambda}}_{b,t}$ and derivative $\hat{\dot{\boldsymbol{\lambda}}}_{b,t}$:
 \begin{align}
 \hat{\boldsymbol{\lambda}}_{b,t}^{-} &= \hat{\boldsymbol{\lambda}}_{b,t-1} + \hat{\dot{\boldsymbol{\lambda}}}_{b,t-1}\Delta t, \quad \mathbf{e}_t = \tilde{\boldsymbol{\lambda}}_{b,t} - \hat{\boldsymbol{\lambda}}_{b,t}^{-}, \nonumber\\
 \hat{\boldsymbol{\lambda}}_{b,t} &= \hat{\boldsymbol{\lambda}}_{b,t}^{-} + \alpha_{\mathrm{obs}} \mathbf{e}_t, \nonumber\\
 \hat{\dot{\boldsymbol{\lambda}}}_{b,t} &= \operatorname{clip}\!\Big(\hat{\dot{\boldsymbol{\lambda}}}_{b,t-1} + \frac{\beta_{\mathrm{obs}}}{\Delta t} \mathbf{e}_t,\; -\dot{\lambda}_{\max},\; \dot{\lambda}_{\max}\Big), \label{eq:los_filt}
 \end{align}
-updated only when $L_t = 1$ and $V_{c,t} \ge V_{c,\min}$ (frozen otherwise), with phase lead $\boldsymbol{\lambda}_{b,t}^{\mathrm{eff}} = \hat{\boldsymbol{\lambda}}_{b,t} + \tau_{\mathrm{lead}}\hat{\dot{\boldsymbol{\lambda}}}_{b,t}$. Replacing APN's $\frac{N}{2}g_\perp$ bias with matched $1g_\perp$ feedforward gives:
+updated only when $L_t = 1$ and $V_{c,t} \ge V_{c,\min}$ (frozen otherwise), with phase lead $\boldsymbol{\lambda}_{b,t}^{\mathrm{eff}} = \hat{\boldsymbol{\lambda}}_{b,t} + \tau_{\mathrm{lead}}\hat{\dot{\boldsymbol{\lambda}}}_{b,t}$. Replacing APN's $\frac{N}{2}g_\perp$ bias with matched $1g_\perp$ gravity compensation (using $\mathbf{R}_t = \mathbf{R}(\mathbf{q}_t)$ and unit inertial LOS $\hat{\mathbf{r}}_{w,t}$) gives:
 \begin{align}
 \mathbf{a}_w^{\mathrm{prior}} &= N_0 V_{c,t}\big((\mathbf{R}_t \boldsymbol{\lambda}_{b,t}^{\mathrm{eff}}) \times \hat{\mathbf{r}}_{w,t}\big) \nonumber\\
-&\quad + \big(\mathbf{g} - (\mathbf{g} \cdot \hat{\mathbf{r}}_{w,t})\hat{\mathbf{r}}_{w,t}\big), \label{eq:aprior}\\
+&\quad - \big(\mathbf{g} - (\mathbf{g} \cdot \hat{\mathbf{r}}_{w,t})\hat{\mathbf{r}}_{w,t}\big), \label{eq:aprior}\\
 \mathbf{a}_{\mathrm{lat},b}^{\mathrm{prior}} &= (\mathbf{I} - \mathbf{b}_x \mathbf{b}_x^\top)\mathbf{R}_t^\top \mathbf{a}_w^{\mathrm{prior}}, \label{eq:alat}\\
 \mathbf{u}_t^{\mathrm{prior}} &= L_t \cdot \operatorname{clip}\!\left(\frac{\mathbf{b}_x \times \mathbf{a}_{\mathrm{lat},b}^{\mathrm{prior}}}{\max(\|\mathbf{v}_{b,t}\|_2, V_{\min})\,\boldsymbol{\Omega}_{\max}},\; -1,\; 1\right), \label{eq:uprior}
 \end{align}
-with elementwise division by $\boldsymbol{\Omega}_{\max}$. On lock loss ($L_t = 0$), $\mathbf{u}_t^{\mathrm{prior}} = \mathbf{0}$ holds attitude.
+with speed floor $V_{\min} > 0$ and elementwise division by $\boldsymbol{\Omega}_{\max}$. On lock loss ($L_t = 0$), $\mathbf{u}_t^{\mathrm{prior}} = \mathbf{0}$ holds attitude.
 
 \subsection{Causal History Encoding and Adaptive Gating}
 \label{sec:m2m3}
@@ -278,7 +312,7 @@ Appending $\mathbf{u}_{t-1}^{\mathrm{prior}}$ signals when the prior approaches 
 To avoid collinearity between per-axis gates and navigation gain, M3 exposes an orthogonal 4-dim unconstrained Gaussian action $\boldsymbol{\xi}_t = [\boldsymbol{\xi}_{\mathrm{res}}^\top, \xi_g]^\top \in \mathbb{R}^{4}$ to PPO, mapped deterministically to
 \begin{align}
 g_\theta(\mathbf{h}_t) &= 1 + \delta_g \tanh(\xi_g) \in [1 - \delta_g,\; 1 + \delta_g], \label{eq:gate}\\
-\Delta\mathbf{u}_\theta(\mathbf{h}_t) &= \rho\,\tanh(\boldsymbol{\xi}_{\mathrm{res}}) \in (-\rho, \rho)^3, \label{eq:res}\\
+\Delta\mathbf{u}_\theta(\mathbf{h}_t) &= \rho_{\mathrm{res}}\,\tanh(\boldsymbol{\xi}_{\mathrm{res}}) \in (-\rho_{\mathrm{res}}, \rho_{\mathrm{res}})^3, \label{eq:res}\\
 \mathbf{u}_t &= \operatorname{clip}\!\big(g_\theta(\mathbf{h}_t)\, \mathbf{u}_t^{\mathrm{prior}}(\mathbf{o}_t) + \Delta\mathbf{u}_\theta(\mathbf{h}_t), -1, 1\big). \label{eq:fuse}
 \end{align}
 Thus $g_\theta(\mathbf{h}_t)$ scales effective navigation ratio $N_{\mathrm{eff}}(\mathbf{h}_t) = g_\theta(\mathbf{h}_t) N_0$. Zero-initializing the actor head with small $\sigma_0$ starts training exactly at the analytical prior ($g_\theta(\mathbf{0}) = 1$, $\Delta\mathbf{u}_\theta(\mathbf{0}) = \mathbf{0}$) while keeping PPO ratios exact in $\boldsymbol{\xi}_t$-space~\cite{schulman2017proximal} under the unmodified reward (Algorithm~\ref{alg:scapr}).
@@ -302,7 +336,7 @@ Thus $g_\theta(\mathbf{h}_t)$ scales effective navigation ratio $N_{\mathrm{eff}
 
 \begin{assumption}[Locally Linearized Planar Homing]
 \label{ass:lin}
-Over one guidance-loop time constant, $V_M$ and $V_c$ are locally constant, roll coupling is negligible, and the pitch-plane angle of attack follows $\dot{\alpha} \approx \omega_q - \alpha / \tau_\alpha$, where $\tau_\alpha = m V_M / (\frac{1}{2}\rho V_M^2 A_x C_{n\alpha})$ is the airframe incidence lag~\cite{zarchan2019tactical,yanushevsky2018modern}.
+Over one guidance-loop time constant, missile speed $V_M = \|\mathbf{v}_b\|_2$ and closing speed $V_c$ are locally constant, roll coupling is negligible, and the pitch-plane angle of attack follows $\dot{\alpha} \approx \omega_q - \alpha / \tau_\alpha$, where $\tau_\alpha = m V_M / (\frac{1}{2}\rho(z) V_M^2 A_x C_{n\alpha})$ is the airframe incidence lag~\cite{zarchan2019tactical,yanushevsky2018modern}.
 \end{assumption}
 
 \begin{assumption}[Additive White LOS-Rate Noise]
@@ -314,11 +348,11 @@ The seeker LOS-rate noise $\boldsymbol{\nu}_t$ is zero-mean, white, and independ
 \label{prop:para}
 Under Assumptions~\ref{ass:lin}--\ref{ass:noise}, with radome slope $\kappa_r$, $\alpha$--$\beta$ observer gains $(\alpha_{\mathrm{obs}}, \beta_{\mathrm{obs}})$ with lead time $\tau_{\mathrm{lead}}$, discrete loop delay $d_L$ steps, base navigation ratio $N_0$, and scalar prior gate $g_\theta \in [1-\delta_g, 1+\delta_g]$:
 \begin{enumerate}
-\item The low-frequency open-loop parasitic gain from commanded pitch rate to refracted LOS rate is
+\item Evaluated at unit reference frequency $\omega_0 = 1\ \mathrm{rad/s}$ in the low-frequency regime ($\omega\tau_\alpha \ll 1$), the dimensionless open-loop parasitic gain index from commanded pitch rate to refracted LOS rate is
 \begin{equation}
-G_{\mathrm{para}}(g_\theta) = g_\theta N_0\, \kappa_r \frac{V_c}{V_M}\, \tau_\alpha, \label{eq:gpara}
+G_{\mathrm{para}}(g_\theta) = g_\theta N_0\, \kappa_r \frac{V_c}{V_M}\, (\omega_0 \tau_\alpha), \label{eq:gpara}
 \end{equation}
-yielding the small-signal radome stability condition $G_{\mathrm{para}}(g_\theta) < 1$ when phase approaches $180^\circ$;
+indicating radome stability margin erosion as $G_{\mathrm{para}}(g_\theta)$ approaches unity when phase approaches $180^\circ$;
 \item Letting $\gamma_L = \beta_{\mathrm{obs}}\tau_{\mathrm{lead}}/\Delta t$, the discrete-time transfer function of the phase-lead $\alpha$--$\beta$ observer \eqref{eq:los_filt} from $\tilde{\lambda}_b$ to $\lambda_b^{\mathrm{eff}}$ is
 \begin{equation}
 H_{\alpha\beta}(z) = \frac{(\alpha_{\mathrm{obs}} + \gamma_L)z^2 + (\beta_{\mathrm{obs}} - \alpha_{\mathrm{obs}} - \gamma_L)z}{z^2 + (\alpha_{\mathrm{obs}} + \beta_{\mathrm{obs}} - 2)z + (1 - \alpha_{\mathrm{obs}})}, \label{eq:hab}
@@ -328,16 +362,16 @@ so the cumulative open-loop phase lag of the prior channel at frequency $\omega$
 \phi_{\mathrm{lag}}(\omega) &= \omega d_L \Delta t + \arctan(\omega\tau_s) + \arctan(\omega\tau_a) \nonumber\\
 &\quad + \arctan(\omega\tau_\alpha) - \angle H_{\alpha\beta}(e^{j\omega\Delta t}); \label{eq:phaselag}
 \end{align}
-\item The steady-state variance of the prior rate command driven by $\nu_t$ satisfies
+\item The steady-state variance of the prior pitch-rate command driven by $\nu_t$ satisfies
 \begin{align}
-\operatorname{Var}(\omega_y^{\mathrm{prior}}) &= \left(\frac{g_\theta N_0 V_c}{V_M}\right)^2 \frac{\sigma_\lambda^2}{2\pi} \nonumber\\
+\operatorname{Var}(\omega_q^{\mathrm{prior}}) &= \left(\frac{g_\theta N_0 V_c}{V_M}\right)^2 \frac{\sigma_\lambda^2}{2\pi} \nonumber\\
 &\quad \times \int_{-\pi}^{\pi} \big|H_{\alpha\beta}(e^{j\Omega})\big|^2\,\mathrm{d}\Omega. \label{eq:nvar}
 \end{align}
 \end{enumerate}
 \end{proposition}
 
 \begin{proof}
-From \eqref{eq:radome}, small-angle radome refraction adds $-\kappa_r \alpha$ to the apparent LOS angle. Under Assumption~\ref{ass:lin}, the low-frequency gain from $\omega_q^{\mathrm{cmd}}$ to $\alpha$ is $\tau_\alpha$, while \eqref{eq:aprior}--\eqref{eq:fuse} map apparent LOS rate to $\omega_q^{\mathrm{cmd}}$ with gain $g_\theta N_0 V_c / V_M$, giving \eqref{eq:gpara}. Taking the $z$-transform of \eqref{eq:los_filt} yields $\hat{\Lambda}(z)/\tilde{\Lambda}(z)$ and $\hat{\dot{\Lambda}}(z)/\tilde{\Lambda}(z)$; combining $\Lambda^{\mathrm{eff}}(z) = \hat{\Lambda}(z) + \tau_{\mathrm{lead}}\hat{\dot{\Lambda}}(z)$ establishes \eqref{eq:hab}. Summing the phases of the $d_L$-step delay, seeker/fin/incidence lags $(\tau_s, \tau_a, \tau_\alpha)$, and observer phase lead $-\angle H_{\alpha\beta}(e^{j\omega\Delta t})$ gives \eqref{eq:phaselag}. Parseval's theorem for white noise $\nu_t$ through $H_{\alpha\beta}(z)$ yields \eqref{eq:nvar}.
+From \eqref{eq:radome}, small-angle radome refraction adds $-\kappa_r \alpha$ to the apparent LOS angle, hence $-\kappa_r \dot{\alpha}$ to the apparent LOS rate. Under Assumption~\ref{ass:lin}, $\dot{\alpha}(s)/\omega_q(s) = s\tau_\alpha/(\tau_\alpha s + 1)$ has low-frequency magnitude $\omega\tau_\alpha$ for $\omega\tau_\alpha \ll 1$, while \eqref{eq:aprior}--\eqref{eq:fuse} map apparent LOS rate to $\omega_q^{\mathrm{cmd}}$ with gain $g_\theta N_0 V_c / V_M$; evaluating at $\omega = \omega_0 = 1\ \mathrm{rad/s}$ gives \eqref{eq:gpara} (the full-band gain condition is established in Theorem~\ref{thm:iss}). Taking the $z$-transform of \eqref{eq:los_filt} yields $\hat{\Lambda}(z)/\tilde{\Lambda}(z)$ and $\hat{\dot{\Lambda}}(z)/\tilde{\Lambda}(z)$; combining $\Lambda^{\mathrm{eff}}(z) = \hat{\Lambda}(z) + \tau_{\mathrm{lead}}\hat{\dot{\Lambda}}(z)$ establishes \eqref{eq:hab}. Summing the phases of the $d_L$-step delay, seeker/fin/incidence lags $(\tau_s, \tau_a, \tau_\alpha)$, and observer phase lead $-\angle H_{\alpha\beta}(e^{j\omega\Delta t})$ gives \eqref{eq:phaselag}. Parseval's theorem for white noise $\nu_t$ through $H_{\alpha\beta}(z)$ yields \eqref{eq:nvar}.
 \end{proof}
 
 \begin{remark}[Bandwidth--Stability Tradeoff]
@@ -353,15 +387,15 @@ Equations \eqref{eq:gpara}--\eqref{eq:nvar} explain why static tuning stalls (Fi
 
 \begin{theorem}[Small-Gain ISS Stability]
 \label{thm:iss}
-Under Assumptions~\ref{ass:lin}--\ref{ass:noise}, let $T_{\mathrm{para}}(e^{j\omega\Delta t}) = N_0\kappa_r \frac{V_c}{V_M} \frac{j\omega\tau_\alpha}{(j\omega\tau_\alpha+1)(j\omega\tau_a+1)(j\omega\tau_s+1)} e^{-j\omega d_L\Delta t} H_{\alpha\beta}(e^{j\omega\Delta t})$ be the nominal parasitic-loop operator and $\bar{g} = \sup_t g_\theta(\mathbf{h}_t) \le 1+\delta_g$. For any finite weights $\theta$: (i) $\mathbf{u}_t \in [-1, 1]^3$ and $\|\Delta\mathbf{u}_\theta(\mathbf{h}_t)\|_\infty \le \rho$; (ii) if $\gamma_{\mathrm{sg}} \triangleq \bar{g}\,\|T_{\mathrm{para}}\|_{\mathcal{H}_\infty} < 1$, the linearized closed loop is $\ell_2$-stable and input-to-state stable (ISS) with
+Under Assumptions~\ref{ass:lin}--\ref{ass:noise}, let $T_{\mathrm{para}}(e^{j\omega\Delta t}) = N_0\kappa_r \frac{V_c}{V_M} \frac{j\omega\tau_\alpha}{(j\omega\tau_\alpha+1)(j\omega\tau_a+1)(j\omega\tau_s+1)} e^{-j\omega d_L\Delta t} H_{\alpha\beta}(e^{j\omega\Delta t})$ be the nominal parasitic-loop operator evaluated over the Nyquist band $|\omega| \le \pi/\Delta t$, and let $\bar{g} = \sup_t g_\theta(\mathbf{h}_t) \le 1+\delta_g$. For any finite weights $\theta$: (i) $\mathbf{u}_t \in [-1, 1]^3$ and $\|\Delta\mathbf{u}_\theta(\mathbf{h}_t)\|_\infty \le \rho_{\mathrm{res}}$; (ii) if $\gamma_{\mathrm{sg}} \triangleq \bar{g}\,\|T_{\mathrm{para}}\|_{\mathcal{H}_\infty} < 1$, the linearized closed loop is $\ell_2$-stable and input-to-state stable (ISS) with
 \begin{equation}
-\|\omega_q\|_{\ell_2} \le \frac{\bar{g}\,C_0\|\lambda_{\mathrm{true}}{+}\nu\|_{\ell_2} + \Omega_{\max,y}\|\Delta u_{\theta,y}\|_{\ell_2}}{1-\gamma_{\mathrm{sg}}}, \label{eq:iss_bound}
+\|\omega_q\|_{\ell_2} \le \frac{\bar{g}\,C_0\|\lambda_{\mathrm{true}}{+}\nu\|_{\ell_2} + \Omega_{\max,q}\|\Delta u_{\theta,q}\|_{\ell_2}}{1-\gamma_{\mathrm{sg}}}, \label{eq:iss_bound}
 \end{equation}
-where $C_0 = N_0\frac{V_c}{V_M}\|H_{\alpha\beta}\|_{\mathcal{H}_\infty}$, guaranteeing uniform ultimate boundedness (UUB) under bounded target maneuvers and worst-case residuals $\|\Delta\mathbf{u}_\theta\|_\infty \le \rho$.
+where $C_0 = N_0\frac{V_c}{V_M}\|H_{\alpha\beta}\|_{\mathcal{H}_\infty}$, guaranteeing uniform ultimate boundedness (UUB) under bounded target maneuvers and worst-case residuals $\|\Delta\mathbf{u}_\theta\|_\infty \le \rho_{\mathrm{res}}$.
 \end{theorem}
 
 \begin{proof}
-Part~(i) follows from \eqref{eq:gate}--\eqref{eq:fuse}. For~(ii), rewriting \eqref{eq:fuse} in the unsaturated pitch loop as $\omega_q = \mathcal{G}_{\mathrm{para}}(\omega_q) + d_{\mathrm{ext}}$ with sector gain $g_\theta \in [1-\delta_g, \bar{g}]$ yields $\|\mathcal{G}_{\mathrm{para}}\|_{\ell_2 \to \ell_2} \le \bar{g}\|T_{\mathrm{para}}\|_{\mathcal{H}_\infty} = \gamma_{\mathrm{sg}} < 1$; the discrete-time small-gain theorem then establishes \eqref{eq:iss_bound} and UUB. At the nominal coast point ($V_M{=}600\ \mathrm{m/s}, V_c{=}850\ \mathrm{m/s}, N_0{=}18, \kappa_r{=}0.02$), $\|T_{\mathrm{para}}\|_{\mathcal{H}_\infty} = 0.712 < 1$, certifying ISS for any online gate $g_\theta(t) < 1.405$ (well above the learned range $[0.96, 1.05]$ in Fig.~\ref{fig:traj_placeholder}(e)).
+Part~(i) follows from \eqref{eq:gate}--\eqref{eq:fuse}. For~(ii), rewriting \eqref{eq:fuse} in the unsaturated pitch loop as $\omega_q = \mathcal{G}_{\mathrm{para}}(\omega_q) + d_{\mathrm{ext}}$ with time-varying sector gain $g_\theta(t) \in [1-\delta_g, \bar{g}]$ yields $\|\mathcal{G}_{\mathrm{para}}\|_{\ell_2 \to \ell_2} \le \bar{g}\|T_{\mathrm{para}}\|_{\mathcal{H}_\infty} = \gamma_{\mathrm{sg}} < 1$; the discrete-time small-gain theorem and bounded real lemma then establish \eqref{eq:iss_bound}, exponential ISS, and UUB. At the nominal coast point ($V_M{=}600\ \mathrm{m/s}, V_c{=}850\ \mathrm{m/s}, N_0{=}18, \kappa_r{=}0.02$), $\|T_{\mathrm{para}}\|_{\mathcal{H}_\infty} = 0.712 < 1$, certifying ISS for any online gate $g_\theta(t) < 1.405$ (well above the learned range $[0.96, 1.05]$ reported in Section~\ref{sec:e6}).
 \end{proof}
 
 \subsection{Policy Optimization and Complexity}
@@ -369,47 +403,13 @@ Part~(i) follows from \eqref{eq:gate}--\eqref{eq:fuse}. For~(ii), rewriting \eqr
 
 The actor $\pi_\theta(\boldsymbol{\xi}_t \mid \boldsymbol{\psi}_t) = \mathcal{N}\big(\boldsymbol{\mu}_\theta(\boldsymbol{\psi}_t), \operatorname{diag}(\boldsymbol{\sigma}_\theta^2)\big)$ and critic $V_\phi(\boldsymbol{\psi}_t)$ share empirical normalization over $\boldsymbol{\psi}_t = \boldsymbol{\psi}(\mathbf{h}_t)$ and are trained with PPO~\cite{schulman2017proximal}:
 \begin{equation}
-\mathcal{L}^{\mathrm{CLIP}}(\theta) = \mathbb{E}_t\!\Big[\min\!\big(\rho_t(\theta)\hat{A}_t,\; \operatorname{clip}(\rho_t(\theta), 1-\epsilon, 1+\epsilon)\hat{A}_t\big)\Big], \label{eq:ppo}
+\mathcal{L}^{\mathrm{CLIP}}(\theta) = \mathbb{E}_t\!\Big[\min\!\big(\varrho_t(\theta)\hat{A}_t,\; \operatorname{clip}(\varrho_t(\theta), 1-\epsilon, 1+\epsilon)\hat{A}_t\big)\Big], \label{eq:ppo}
 \end{equation}
-with $\rho_t(\theta) = \pi_\theta(\boldsymbol{\xi}_t \mid \boldsymbol{\psi}_t) / \pi_{\theta_{\mathrm{old}}}(\boldsymbol{\xi}_t \mid \boldsymbol{\psi}_t)$ evaluated in unconstrained $\boldsymbol{\xi}_t \in \mathbb{R}^4$ (avoiding tanh/clip Jacobian distortion while preserving $\boldsymbol{\mu}_{\theta_0} \equiv \mathbf{0}$) and GAE advantages:
+with $\varrho_t(\theta) = \pi_\theta(\boldsymbol{\xi}_t \mid \boldsymbol{\psi}_t) / \pi_{\theta_{\mathrm{old}}}(\boldsymbol{\xi}_t \mid \boldsymbol{\psi}_t)$ evaluated in unconstrained $\boldsymbol{\xi}_t \in \mathbb{R}^4$ (avoiding tanh/clip Jacobian distortion while preserving $\boldsymbol{\mu}_{\theta_0} \equiv \mathbf{0}$) and GAE advantages:
 \begin{equation}
 \hat{A}_t = \sum_{l=0}^{T_{\mathrm{roll}}-t-1}(\gamma\lambda_{\mathrm{GAE}})^l\big(r_{t+l} + \gamma V_\phi(\boldsymbol{\psi}_{t+l+1}) - V_\phi(\boldsymbol{\psi}_{t+l})\big). \label{eq:gae}
 \end{equation}
 Because incidence lag $\tau_\alpha$ delays aerodynamic response by $>1\ \mathrm{s}$, setting $T_{\mathrm{roll}} > \bar{T}_{\mathrm{ep}}$ with $(\gamma, \lambda_{\mathrm{GAE}}) = (0.998, 0.98)$ captures full launch-to-impact credit. With $n_o H + 3$ inputs, a $[128, 128]$ tanh MLP, and a 4-dim head, ARG uses $\approx 3.5 \times 10^4$ parameters ($\approx 7 \times 10^4$ FLOPs/step) plus $O(1)$ M1 operations, running in sub-millisecond CPU time (Section~\ref{sec:e6}).
-
-\begin{lrbox}{\snboxparams}
-\footnotesize
-\renewcommand{\arraystretch}{1.05}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}ll|ll@{}}
-\toprule
-Parameter & Value / Range & Parameter & Value / Range \\
-\midrule
-\multicolumn{2}{@{}l|}{\emph{Airframe, Atmosphere, and Control}} & \multicolumn{2}{l@{}}{\emph{Seeker and Loop Imperfections}} \\
-Launch mass / burn & $150\ \mathrm{kg}$ / $30\%$ ($4\ \mathrm{s}$) & Radome slope $\kappa_r$~\cite{nesline1983missile} & $0.02\ \mathrm{rad/rad}$ \\
-Boost thrust / coast & $20\ \mathrm{kN}$ ($1\%$) / $t > 4\ \mathrm{s}$ & Seeker lag $\tau_s$ & $20\ \mathrm{ms}$ (120~Hz) \\
-$A_x, C_{n\alpha}, x_{\mathrm{cp}}, c_{mq}$ & $0.0314\ \mathrm{m^2}, 16, {-}0.45\ \mathrm{m}, 4$ & FOV / max range & $\pm 60^\circ$ / $20\ \mathrm{km}$ \\
-Tail fins ($x_{\mathrm{fin}}{=}{-}1.3\ \mathrm{m}$) & $\pm 35^\circ$, $800^\circ/\mathrm{s}$, $\tau_a{=}20\ \mathrm{ms}$ & Noise ($\sigma_\lambda, \sigma_\omega, \sigma_r$) & $2\ \mathrm{mrad/s}, 2\ \mathrm{mrad/s}, 2\ \mathrm{m}$ \\
-ISA density ($z{=}4\ \mathrm{km}$)~\cite{iso2533} & $\rho \approx 0.819\ \mathrm{kg/m^3}$ & Transport delay $d_L$ & $1$ step ($16.67\ \mathrm{ms}$) \\
-Phys. / PID / policy & $240$ / $120$ / $60\ \mathrm{Hz}$ & \multicolumn{2}{l@{}}{\emph{Parametric Plant Dispersion (18 Parameters)}} \\
-Rate limits $\boldsymbol{\Omega}_{\max}$ & $(6.0, 1.0, 1.0)\ \mathrm{rad/s}$ & Thrust, mass / noise & $\pm 1.5\%$ / $\pm 10\%$ \\
-\multicolumn{2}{@{}l|}{\emph{Engagement Geometry and Target Dynamics}} & CG / inertia tensor & $\pm 2.5\%$ / $\pm 5\%$ \\
-Range $R_0$ / alt. $z$~\cite{scukins2024bvr} & $2500\ \mathrm{m}$ / $4000\ \mathrm{m}$ & Aero. ($C_{L\alpha}, C_{D0}, \alpha_{\mathrm{stall}}, e$) & $\pm 4\%, \pm 7.5\%, \pm 5\%, \pm 2.5\%$ \\
-Speeds $V_{M0}, V_T$ & $250\ \mathrm{m/s}$ / $250\ \mathrm{m/s}$ & Fin DB / asymmetry & $0.75$--$1.5\times$ / $\pm 15\%$ \\
-Aspect cone / lead & $\pm 37.5^\circ$ / $t_{\mathrm{go}} = 4.0\ \mathrm{s}$ & \multicolumn{2}{l@{}}{\emph{Policy Architecture and PPO Training}} \\
-Maneuver ($a_T, f_w, R_b$) & $7.5g$, $0.75\ \mathrm{Hz}$, $849.5\ \mathrm{m}$ & Envs / rollout $T_{\mathrm{roll}}$ & $512$ / $256$ ($4.27\ \mathrm{s}$) \\
-Target polar ($9\ \mathrm{t}$)~\cite{raymer2018aircraft} & $S{=}28\ \mathrm{m^2}, C_{D0}{=}0.02, \mathrm{AR}{=}3.5$ & Updates / $\gamma, \lambda_{\mathrm{GAE}}$ & $100$ ($13.1\mathrm{M}$) / $0.998, 0.98$ \\
-Fuse $R_{\mathrm{kill}}$ / horizon & $15.0\ \mathrm{m}$ / $15.0\ \mathrm{s}$ & MLP / lr / $\sigma_0$ & $[128,128]$ / $1.5{\times}10^{-4}$ / $0.08$ \\
-\bottomrule
-\end{tabular}
-\end{lrbox}
-\begin{table}[t]
-\caption{Physical, Engagement, Seeker, Dispersion, and Training Parameters of the 6-DoF Benchmark.}
-\label{tab:params}
-\begin{tabular}{@{}c@{}}
-\resizebox{\textwidth}{!}{\usebox{\snboxparams}}
-\end{tabular}
-\end{table}
 
 \section{Numerical Results}
 \label{sec:results}
@@ -417,9 +417,9 @@ Fuse $R_{\mathrm{kill}}$ / horizon & $15.0\ \mathrm{m}$ / $15.0\ \mathrm{s}$ & M
 \subsection{Simulation Setup}
 \label{sec:setup}
 
-Simulations use a 6-DoF boost--coast interception benchmark with compressible aerodynamics, radome refraction, seeker lag, sensor noise, transport delay, and 18-parameter plant dispersion (Table~\ref{tab:params}).
+Simulations use the 6-DoF boost--coast interception benchmark with compressible aerodynamics, radome refraction, seeker lag, sensor noise, single 1-step transport delay, and the calibrated 18-parameter plant dispersion in Table~\ref{tab:params} ($0.5\times$ DR scale; full $[0, 1.0]\times$ sweeps appear in Section~\ref{sec:e4e5}).
 
-We compare \textbf{ARG} ($H{=}4$, $N_0{=}18$, $\delta_g{=}0.5$, $\rho{=}0.5$) against three baselines under identical observations, kill radius, and seeds: (i) \emph{Tuned TPN}, lock-aware true PN with validation-tuned parameters ($N'{=}18.0, \alpha_{\mathrm{LOS}}{=}0.80, \beta_g{=}0.50$); (ii) \emph{Kalman-PN}, a validation-tuned discrete $\alpha$--$\beta$ observer~\cite{kalata1984tracking} ($\alpha_{\mathrm{obs}}{=}0.75, \beta_{\mathrm{obs}}{=}0.18$) with $50\ \mathrm{ms}$ phase lead and $1g_\perp$ feedforward (at $z{=}4\ \mathrm{km}, V{=}600\ \mathrm{m/s}$, $\tau_\alpha \approx 1.2\ \mathrm{s}$ yields $|G_\alpha(j\omega_w)| \approx 0.17$--$0.25$ at $\omega_w{=}4.71\ \mathrm{rad/s}$~\cite{zarchan2019tactical,yanushevsky2018modern}, requiring $N_0{=}18$ for effective loop gain $3$--$4.5$); and (iii) \emph{Fixed-Gate Residual PPO (R-PPO)}~\cite{johannink2019residual} atop Kalman-PN with matched $H{=}4$ history, network, and PPO hyperparameters, but fixed $g \equiv 1$. Gains and checkpoints are selected on a validation seed; final metrics use 256 deterministic paired engagements on an unseen test seed.
+We compare \textbf{ARG} ($H{=}4$, $N_0{=}18$, $\delta_g{=}0.5$, $\rho_{\mathrm{res}}{=}0.5$) against three baselines under identical observations, kill radius, and seeds: (i) \emph{Tuned TPN}, lock-aware true PN with validation-tuned parameters ($N'{=}18.0, \alpha_{\mathrm{LOS}}{=}0.80, \beta_g{=}0.50$); (ii) \emph{Kalman-PN}, a validation-tuned discrete $\alpha$--$\beta$ observer~\cite{kalata1984tracking} ($\alpha_{\mathrm{obs}}{=}0.75, \beta_{\mathrm{obs}}{=}0.18$) with $50\ \mathrm{ms}$ phase lead and $1g_\perp$ gravity compensation (at $z{=}4\ \mathrm{km}, V{=}600\ \mathrm{m/s}$, $\tau_\alpha \approx 1.2\ \mathrm{s}$ yields $|G_\alpha(j\omega_w)| \approx 0.17$--$0.25$ at $\omega_w{=}4.71\ \mathrm{rad/s}$~\cite{zarchan2019tactical,yanushevsky2018modern}, requiring $N_0{=}18$ for effective loop gain $3$--$4.5$); and (iii) \emph{Fixed-Gate Residual PPO (R-PPO)}~\cite{johannink2019residual} atop Kalman-PN with matched $H{=}4$ history, network, and PPO hyperparameters, but fixed $g \equiv 1$. Gains and checkpoints are selected on a validation seed; final metrics use 256 deterministic paired engagements on an unseen test seed (seed 101).
 
 \subsection{Comparative Performance}
 \label{sec:e1e2}
@@ -431,9 +431,9 @@ We compare \textbf{ARG} ($H{=}4$, $N_0{=}18$, $\delta_g{=}0.5$, $\rho{=}0.5$) ag
 \label{fig:ecdf}
 \end{figure}
 
-Table~\ref{tab:main_e2} summarizes performance under realistic aerodynamics and 18-parameter dispersion over 256 paired engagements. Tuned TPN reaches 60.2\% overall SR (33.3\% barrel), improving over unretuned APN (39.8\%) but struggling on sustained $7.5g$ barrel rolls. Adding the $\alpha$--$\beta$ phase-lead observer in Kalman-PN recovers $+14^\circ$--$30^\circ$ phase margin near $\omega_w$ (Fig.~\ref{fig:bode}), raising SR to 74.6\% (50.0\% barrel, 13.2~m median miss) yet leaving high saturation (33.5\%) and 59.6~m P90 miss.
+Table~\ref{tab:main_e2} summarizes performance under realistic aerodynamics and calibrated 18-parameter dispersion over 256 paired test engagements (seed 101). Tuned TPN reaches 60.2\% overall SR (33.3\% barrel), improving over unretuned APN (39.8\% at this calibrated operating point) but struggling on sustained $7.5g$ barrel rolls. Adding the $\alpha$--$\beta$ phase-lead observer in Kalman-PN recovers $+14^\circ$--$30^\circ$ phase margin near $\omega_w$ (Fig.~\ref{fig:bode}), raising SR to 74.6\% (50.0\% barrel, 13.2~m median miss) yet leaving high saturation (33.5\%) and 59.6~m P90 miss.
 
-Across three matched training seeds $\{7, 13, 21\}$, ARG achieves $74.7\% \pm 2.6\%$ overall SR (peaking at $77.7\%$ on seed 21), significantly beating Tuned TPN ($p{=}0.0020$, 10\,000-resample bootstrap 95\% CI $[+4.7, +21.1]\ \mathrm{pp}$; barrel $p{=}0.0191$, CI $[+3.6, +32.1]\ \mathrm{pp}$). While overall SR matches Kalman-PN ($74.6\%$), ARG outperforms 3-seed Fixed-Gate R-PPO ($73.8\% \pm 1.4\%$) across overall SR, weave ($84.2\%$ vs.\ $82.8\%$), and barrel ($52.8\% \pm 3.8\%$ vs.\ $47.6\% \pm 6.3\%$, $+5.2\ \mathrm{pp}$ with $40\%$ lower seed variance), cuts P90 tail miss by $9.6\ \mathrm{m}$ vs.\ Kalman-PN ($50.0 \pm 4.7\ \mathrm{m}$ vs.\ $59.6\ \mathrm{m}$ and $54.4 \pm 4.1\ \mathrm{m}$ for R-PPO), reduces saturation to $30.1\% \pm 0.8\%$ ($-3.4\ \mathrm{pp}$ vs.\ Kalman-PN, $-1.9\ \mathrm{pp}$ vs.\ R-PPO), and preserves high terminal speed ($617.8 \pm 0.2\ \mathrm{m/s}$). Single-step CPU inference takes $0.029\ \mathrm{ms}$ ($>570\times$ faster than the $16.67\ \mathrm{ms}$ 60~Hz step). Fig.~\ref{fig:ecdf} confirms ARG's dense capture below $R_{\mathrm{kill}}{=}15\ \mathrm{m}$ and compressed upper tail.
+Across three matched training seeds $\{7, 13, 21\}$, ARG achieves $74.7\% \pm 2.6\%$ overall SR (peaking at $77.7\%$ on seed 21), significantly beating Tuned TPN ($p{=}0.0020$, 10\,000-resample bootstrap 95\% CI $[+4.7, +21.1]\ \mathrm{pp}$; barrel $p{=}0.0191$, CI $[+3.6, +32.1]\ \mathrm{pp}$). While overall SR matches Kalman-PN ($74.6\%$), ARG outperforms 3-seed Fixed-Gate R-PPO ($73.8\% \pm 1.4\%$) across overall SR, weave ($84.2\%$ vs.\ $82.8\%$), and barrel ($52.8\% \pm 3.8\%$ vs.\ $47.6\% \pm 6.3\%$, $+5.2\ \mathrm{pp}$ with $40\%$ lower seed standard deviation), cuts P90 tail miss by $9.6\ \mathrm{m}$ vs.\ Kalman-PN ($50.0 \pm 4.7\ \mathrm{m}$ vs.\ $59.6\ \mathrm{m}$ and $54.4 \pm 4.1\ \mathrm{m}$ for R-PPO), reduces saturation to $30.1\% \pm 0.8\%$ ($-3.4\ \mathrm{pp}$ vs.\ Kalman-PN, $-1.9\ \mathrm{pp}$ vs.\ R-PPO), and preserves high terminal speed ($617.8 \pm 0.2\ \mathrm{m/s}$). Single-step CPU inference takes $0.029\ \mathrm{ms}$ ($>570\times$ faster than the $16.67\ \mathrm{ms}$ 60~Hz step). Fig.~\ref{fig:ecdf} confirms ARG's dense capture below $R_{\mathrm{kill}}{=}15\ \mathrm{m}$ and compressed upper tail.
 
 \begin{lrbox}{\snboxmain}
 \footnotesize
@@ -451,7 +451,7 @@ Fixed-Gate R-PPO~\cite{johannink2019residual} & 73.8$\pm$1.4\% & 91.3$\pm$2.7\% 
 \end{tabular}
 \end{lrbox}
 \begin{table}[!t]
-\caption{Main Comparison and Latency Under Realistic Aerodynamics and 18-Parameter DR (256 Paired Test Engagements; RL Mean $\pm$ Std Over 3 Seeds $\{7,13,21\}$).}
+\caption{Main Comparison and Latency Under Realistic Aerodynamics and Calibrated 18-Parameter DR (256 Paired Test Engagements, Seed 101; RL Mean $\pm$ Std Over 3 Training Seeds $\{7,13,21\}$).}
 \label{tab:main_e2}
 \begin{tabular}{@{}c@{}}
 \resizebox{\textwidth}{!}{\usebox{\snboxmain}}
@@ -461,15 +461,15 @@ Fixed-Gate R-PPO~\cite{johannink2019residual} & 73.8$\pm$1.4\% & 91.3$\pm$2.7\% 
 \subsection{Ablation Study}
 \label{sec:e3}
 
-Table~\ref{tab:ablation} isolates each component (100 updates, 256 test engagements). Removing the Kalman-lead prior (\emph{w/o Prior}) drops SR by $-31.6\ \mathrm{pp}$ ($73.0\% \to 41.4\%$, barrel $19.1\%$, saturation $36.3\%$), confirming that prior conditioning is essential. Fixing $g{\equiv}1$ lowers barrel SR by $-3.6\ \mathrm{pp}$ ($51.2\% \to 47.6\%$) and raises saturation ($30.2\% \to 31.3\%$). The compact $H{=}1$ variant (retaining M1's observer and $\mathbf{u}_{t-1}^{\mathrm{prior}}$) reaches $75.0\%$ SR and $57.1\%$ barrel ($47.6\ \mathrm{m}$ P90 miss), while $H{=}4$ further lowers saturation to $30.2\%$.
+Table~\ref{tab:ablation} isolates each component (training seed 7, 100 updates, 256 paired test engagements on seed 101). Removing the Kalman-lead prior (\emph{w/o Prior}) drops SR by $-31.6\ \mathrm{pp}$ ($73.0\% \to 41.4\%$, barrel $19.1\%$, saturation $36.3\%$), confirming that prior conditioning is essential. Fixing $g{\equiv}1$ lowers barrel SR by $-3.6\ \mathrm{pp}$ ($51.2\% \to 47.6\%$) and raises saturation ($30.2\% \to 31.3\%$). The compact $H{=}1$ variant---which retains temporal state via M1's recursive $\alpha$--$\beta$ observer and $\mathbf{u}_{t-1}^{\mathrm{prior}}$---reaches $75.0\%$ SR and $57.1\%$ barrel ($47.6\ \mathrm{m}$ P90 miss) on seed 7 (within the multi-seed dispersion in Table~\ref{tab:main_e2}), whereas $H{=}4$ reduces actuator saturation ($30.2\%$ vs.\ $32.8\%$) while supplying explicit multi-step difference cues.
 
 \begin{table}[t]
-\caption{Component Ablation Under Realistic Aerodynamics and 18-DR (256 Test Engagements).}
+\caption{Component Ablation Under Realistic Aerodynamics and Calibrated 18-DR (Training Seed 7, 256 Paired Test Engagements, Seed 101).}
 \label{tab:ablation}
 \renewcommand{\arraystretch}{0.96}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lcccc@{}}
 \toprule
-Variant & SR $\uparrow$ & Barrel $\uparrow$ & Sat. $\downarrow$ & $\|\Delta\mathbf{u}\|_2$ $\downarrow$ \\
+Variant & SR $\uparrow$ & Barrel $\uparrow$ & Sat. \% $\downarrow$ & $\|\Delta\mathbf{u}\|_2$ $\downarrow$ \\
 \midrule
 ARG (Full, $H{=}4$) & 73.0\% & 51.2\% & \textbf{30.2\%} & 0.103 \\
 w/o History ($H{=}1$) & \textbf{75.0\%} & \textbf{57.1\%} & 32.8\% & 0.101 \\
@@ -489,7 +489,7 @@ w/o Prior (raw APN) & 41.4\% & 19.1\% & 36.3\% & 0.056 \\
 \subsection{Robustness and Generalization}
 \label{sec:e4e5}
 
-Fig.~\ref{fig:robust_placeholder} evaluates zero-shot robustness across $\kappa_r \in [0, 0.06]$, DR scale $\in [0, 1.0]\times$, and OOD maneuvers ($9g$--$10g$, $0.5$/$1.0\ \mathrm{Hz}$ weaves). ARG sustains 75.4\% ($\kappa_r{=}0$), 73.0\% ($0.02$), 74.6\% ($0.04$), and 73.0\% ($0.06$), beating R-PPO by $+5.1\ \mathrm{pp}$ at $\kappa_r{=}0$ and $0.04$. Across DR scales, ARG leads at low dispersion (85.2\% at $0\times$, 83.2\% at $0.25\times$) and extreme $1.0\times$ dispersion (53.1\% vs.\ 51.9\% Kalman-PN, 48.8\% R-PPO), leads $0.5\ \mathrm{Hz}$ weaves at 68.4\% ($+2.4\ \mathrm{pp}$ vs.\ Kalman-PN, $+12.9\ \mathrm{pp}$ vs.\ TPN), and retains 72.3\% under $2\times$ sensor noise.
+Fig.~\ref{fig:robust_placeholder} evaluates zero-shot robustness of the seed-7 checkpoints across $\kappa_r \in [0, 0.06]$, DR scale $\in [0, 1.0]\times$, and OOD maneuvers ($9g$--$10g$, $0.5$/$1.0\ \mathrm{Hz}$ weaves) on 256 paired test engagements (seed 101) per point. ARG sustains 75.4\% ($\kappa_r{=}0$), 73.0\% ($0.02$), 74.6\% ($0.04$), and 73.0\% ($0.06$), beating R-PPO by $+5.1\ \mathrm{pp}$ at $\kappa_r{=}0$ and $0.04$. Across DR scales, ARG leads at low dispersion (85.2\% at $0\times$, 83.2\% at $0.25\times$) and extreme $1.0\times$ dispersion (53.1\% vs.\ 51.9\% Kalman-PN, 48.8\% R-PPO), leads $0.5\ \mathrm{Hz}$ weaves at 68.4\% ($+2.4\ \mathrm{pp}$ vs.\ Kalman-PN, $+12.9\ \mathrm{pp}$ vs.\ TPN), and retains 72.3\% under $2\times$ sensor noise.
 
 \subsection{Closed-Loop Diagnostics and Runtime}
 \label{sec:e6}
@@ -505,12 +505,12 @@ All policies execute well inside the $16.67\ \mathrm{ms}$ ($60\ \mathrm{Hz}$) co
 
 \subsection{Discussion}
 \label{sec:discussion}
-Two physical boundaries limit terminal accuracy under DR: extreme radome slopes ($\kappa_r \ge 0.06$) invert parasitic phase, and extended seeker lock loss ($>60^\circ$ off-boresight) removes measurements. Because ARG wraps an analytical law with causal history and adaptive gating, it transfers directly to other high-speed vehicles with sensor lag and rate saturation (e.g., reusable stages or glide vehicles). Future work will incorporate MIL-F-8785C Dryden turbulence~\cite{milf8785c}, structural bending modes, and hardware-in-the-loop testing.
+Several physical and modeling boundaries bound terminal accuracy: radome slopes beyond the tested envelope ($\kappa_r > 0.06$) or low coast dynamic pressure can violate the small-gain margin in Theorem~\ref{thm:iss}, sustained target maneuvers exceeding $9g$--$10g$ exhaust coast specific energy, extended seeker lock loss ($>60^\circ$ off-boresight) removes target measurements, and non-Gaussian seeker glint or electronic countermeasures (ECM) are not modeled here. Because ARG wraps an analytical guidance law with causal history and bounded adaptive gating, the formulation extends naturally to other high-speed vehicles with sensor lag and rate saturation (e.g., reusable stages or glide vehicles). Future work will incorporate MIL-F-8785C Dryden turbulence~\cite{milf8785c}, seeker glint/ECM models, structural bending modes, and hardware-in-the-loop (HIL) flight-computer validation.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-We investigated 6-DoF boost--coast interception under radome refraction, seeker lag, transport delay, rate saturation, and 18-parameter dispersion. Diagnostics showed unretuned APN collapsing from 85.5\% to 11.3\% under severe delay dispersion (39.8\% at the calibrated point), with static gain/filter retuning unable to break the bandwidth--stability tradeoff. We proposed ARG, pairing a lock-aware $\alpha$--$\beta$ phase-lead PN prior, causal $H$-step history encoder with prior feedback, and orthogonal scalar gate plus bounded rate residuals, supported by discrete-time parasitic-gain, phase-lead, noise-variance, and ISS bounds. Across 256 paired test engagements (3 seeds), ARG reaches $74.7\% \pm 2.6\%$ SR and $52.8\% \pm 3.8\%$ barrel capture ($+5.2\ \mathrm{pp}$ vs.\ Fixed-Gate R-PPO), cuts P90 miss by $9.6\ \mathrm{m}$ and saturation by $3.4\ \mathrm{pp}$ vs.\ Kalman-PN, holds 73.0\%--75.4\% SR over $\kappa_r \in [0, 0.06]$, and runs in $0.029\ \mathrm{ms}$ on CPU.
+We investigated 6-DoF boost--coast interception under radome refraction, seeker lag, transport delay, rate saturation, and 18-parameter dispersion. Diagnostics showed unretuned APN collapsing from 85.5\% to 11.3\% under severe uncalibrated delay dispersion (39.8\% at the calibrated 18-DR operating point), with static gain/filter retuning unable to break the bandwidth--stability tradeoff. We proposed ARG, pairing a lock-aware $\alpha$--$\beta$ phase-lead PN prior, causal $H$-step history encoder with prior feedback, and orthogonal scalar gate plus bounded rate residuals, supported by discrete-time parasitic-gain, phase-lead, noise-variance, and ISS bounds. Across 256 paired test engagements (3 seeds), ARG reaches $74.7\% \pm 2.6\%$ SR and $52.8\% \pm 3.8\%$ barrel capture ($+5.2\ \mathrm{pp}$ vs.\ Fixed-Gate R-PPO), cuts P90 miss by $9.6\ \mathrm{m}$ and saturation by $3.4\ \mathrm{pp}$ vs.\ Kalman-PN, holds 73.0\%--75.4\% SR over $\kappa_r \in [0, 0.06]$, and runs in $0.029\ \mathrm{ms}$ on CPU.
 
 \bmhead{Acknowledgements}
 This work was supported in part by the National Natural Science Foundation of China under Grant 12572052 and in part by the Beijing Natural Science Foundation under Grant L251013. The authors thank the Astrodynamics and Intelligent Control Team at Beihang University for helpful discussions.
